@@ -198,7 +198,7 @@ async function kkTemplate(store, code) {
     const j = await r.json(), tp = Array.isArray(j) ? j[0] : (j && (j.templates ? j.templates[0] : j));
     if (!tp || !tp.content) throw new Error('템플릿 없음: ' + code);
     const st = String(tp.templateInspectionStatus || tp.inspectionStatus || '');
-    if (st && !/APPROVED|승인/i.test(st)) throw new Error('템플릿 미승인(' + st + ')');
+    if (st && !/^(COMPLETE|APPROVED)$/i.test(st)) throw new Error('템플릿 검수 전(' + st + ')'); // NCP 검수 상태: ACCEPT 접수 · REGISTER 대기 · INSPECT 처리중 · COMPLETE 완료 · REJECT 반려
     const out = { content: tp.content, buttons: (tp.buttons || []).map(b => ({ type: b.type, name: b.name, linkMobile: b.linkMobile, linkPc: b.linkPc, schemeIos: b.schemeIos, schemeAndroid: b.schemeAndroid })) };
     try { await store.call(['SET', key, JSON.stringify(out), 'EX', '600']); } catch (e) { /* 캐시 실패 무시 */ }
     return out;
