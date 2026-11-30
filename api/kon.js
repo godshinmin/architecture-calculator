@@ -180,27 +180,81 @@ async function sendSms(list) {
     return sent;
 }
 
+const KK_TPL = { '새 요청→사무소': 'NCP_KAKAO_TPL_REQUEST', '제안 도착→고객': 'NCP_KAKAO_TPL_PROPOSAL', '상담 신청→사무소': 'NCP_KAKAO_TPL_CHOSEN', '가입 승인→신청자': 'NCP_KAKAO_TPL_APPROVED' };
+const kkConf = () => ({ ak: process.env.NCP_ACCESS_KEY, sk: process.env.NCP_SECRET_KEY, sid: process.env.NCP_KAKAO_SERVICE_ID, ch: process.env.NCP_KAKAO_CHANNEL, from: process.env.NCP_SENDER });
+const kkOn = () => { const c = kkConf(); return !!(c.ak && c.sk && c.sid && c.ch); };
+const kkFill = (s, vars) => String(s == null ? '' : s).replace(/#\{([^}]+)\}/g, (m, key) => { const v = vars && vars[String(key).trim()]; return v == null || v === '' ? m : String(v); });
+async function ncpCall(method, path, body) {
+    const c = kkConf(), ts = Date.now().toString();
+    const sig = crypto.createHmac('sha256', c.sk).update(method + ' ' + path + '\n' + ts + '\n' + c.ak).digest('base64');
+    return fetch('https://sens.apigw.ntruss.com' + path, { method, headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-ncp-apigw-timestamp': ts, 'x-ncp-iam-access-key': c.ak, 'x-ncp-apigw-signature-v2': sig }, body: body ? JSON.stringify(body) : undefined });
+}
+async function kkTemplate(store, code) {
+    const key = 'kon:kkt:' + code;
+    try { const hit = await store.call(['GET', key]); if (hit) return JSON.parse(hit); } catch (e) { /* 캐시 없음 */ }
+    const c = kkConf();
+    const r = await (module.exports._ncp || ncpCall)('GET', '/alimtalk/v2/services/' + c.sid + '/templates?channelId=' + encodeURIComponent(c.ch) + '&templateCode=' + encodeURIComponent(code));
+    if (!r.ok) throw new Error('템플릿 조회 ' + r.status);
+    const j = await r.json(), tp = Array.isArray(j) ? j[0] : (j && (j.templates ? j.templates[0] : j));
+    if (!tp || !tp.content) throw new Error('템플릿 없음: ' + code);
+    const st = String(tp.templateInspectionStatus || tp.inspectionStatus || '');
+    if (st && !/APPROVED|승인/i.test(st)) throw new Error('템플릿 미승인(' + st + ')');
+    const out = { content: tp.content, buttons: (tp.buttons || []).map(b => ({ type: b.type, name: b.name, linkMobile: b.linkMobile, linkPc: b.linkPc, schemeIos: b.schemeIos, schemeAndroid: b.schemeAndroid })) };
+    try { await store.call(['SET', key, JSON.stringify(out), 'EX', '600']); } catch (e) { /* 캐시 실패 무시 */ }
+    return out;
+}
+// 한 건을 알림톡으로 보낸다. 성공하면 보낸 수, 알림톡을 쓸 수 없으면 -1 (호출한 쪽에서 문자로 보냄)
+async function sendKakao(store, m) {
+    const code = process.env[KK_TPL[m.kind] || ''];
+    if (!kkOn() || !code || !m.vars) return -1;
+    try {
+        const c = kkConf(), tp = await kkTemplate(store, code), content = kkFill(tp.content, m.vars);
+        if (/#\{[^}]+\}/.test(content)) throw new Error('템플릿 변수를 채우지 못함');
+        const buttons = tp.buttons.map(b => { const o = { type: b.type, name: b.name }; ['linkMobile', 'linkPc', 'schemeIos', 'schemeAndroid'].forEach(f => { if (b[f]) o[f] = kkFill(b[f], m.vars); }); return o; });
+        const fo = c.from ? { useSmsFailover: true, failoverConfig: Object.assign({ type: short(m.text) ? 'SMS' : 'LMS', from: c.from, content: m.text }, short(m.text) ? {} : { subject: '[건축ON]' }) } : { useSmsFailover: false };
+        const body = { plusFriendId: c.ch, templateCode: code, messages: m.to.map(to => Object.assign({ countryCode: '82', to, content }, buttons.length ? { buttons } : {}, fo)) };
+        const r = await (module.exports._ncp || ncpCall)('POST', '/alimtalk/v2/services/' + c.sid + '/messages', body);
+        if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error('NCP ' + r.status + ' ' + tx.slice(0, 140)); }
+        return m.to.length;
+    } catch (e) { sendKakao.last = String(e && e.message); console.error('알림톡 발송 실패 → 문자로 대체:', sendKakao.last); return -1; }
+}
+// 알림을 보낸다: 알림톡이 설정된 종류는 알림톡으로, 아니면(또는 실패하면) 문자로
+async function sendAll(store, list) {
+    let sent = 0;
+    for (const m of list) {
+        sendKakao.last = ''; sendSms.last = '';
+        let n = module.exports._sms && !module.exports._ncp ? -1 : await sendKakao(store, m), via = '알림톡';
+        const kerr = sendKakao.last;
+        if (n < 0) { via = '문자'; n = await (module.exports._sms || sendSms)([m]); }
+        sent += n;
+        await smsLog(store, { t: (m.kind || '알림') + ' · ' + via, to: m.to.map(maskP).join(', '), ok: via === '알림톡' ? true : !sendSms.last, why: via === '알림톡' ? '' : ((kerr ? '알림톡 실패(' + kerr + ') → 문자 ' : '') + (sendSms.last || '')) });
+    }
+    return sent;
+}
+
 const maskP = (p) => String(p).replace(/^(\d{3})\d+(\d{4})$/, '$1-****-$2');
 async function smsLog(store, o) { try { o.at = kst(Date.now()); await store.call(['LPUSH', 'kon:smslog', JSON.stringify(o)]); await store.call(['LTRIM', 'kon:smslog', '0', '29']); } catch (e) { /* 기록 실패는 무시 */ } }
 
 function buildSms(events, partners, origin) {
     const out = [];
-    const what = (l) => String((l.brief && l.brief.tname) || '견적 요청').slice(0, 20) + ' · ' + String(l.region || '').slice(0, 24);
+    const tn = (l) => String((l.brief && l.brief.tname) || '견적 요청').slice(0, 20), rg = (l) => String(l.region || '').slice(0, 24) || '지역 미입력';
+    const what = (l) => tn(l) + ' · ' + String(l.region || '').slice(0, 24);
+    const V = (l, x) => Object.assign({ '업무': tn(l), '지역': rg(l), '요청번호': String(l.id) }, x || {});
     events.slice(0, 20).forEach(e => {
         if (e.t === 'lead') {
             const to = [...new Set(partners.filter(p => p && !p._del && p.on && !p.smsOff).map(p => mobile(p.phone)).filter(Boolean))].slice(0, 50);
-            if (to.length) out.push({ kind: '새 요청→사무소', to, text: '[건축ON] 새 견적 요청이 들어왔어요.\n' + what(e.lead) + '\n최대 5곳까지 제안할 수 있어요.\n요청서 보기: ' + origin + '/#req=' + e.lead.id });
+            if (to.length) out.push({ kind: '새 요청→사무소', to, vars: V(e.lead), text: '[건축ON] 새 견적 요청이 들어왔어요.\n' + what(e.lead) + '\n최대 5곳까지 제안할 수 있어요.\n요청서 보기: ' + origin + '/#req=' + e.lead.id });
         } else if (e.t === 'prop') {
             const to = mobile(e.lead.phone);
-            if (to) out.push({ kind: '제안 도착→고객', to: [to], text: '[건축ON] ' + String(e.prop.p || '건축사사무소').slice(0, 30) + '에서 제안이 도착했어요.\n' + what(e.lead) + '\n받은 제안 보기: ' + origin + '/' });
+            if (to) out.push({ kind: '제안 도착→고객', to: [to], vars: V(e.lead, { '사무소명': String(e.prop.p || '건축사사무소').slice(0, 30) }), text: '[건축ON] ' + String(e.prop.p || '건축사사무소').slice(0, 30) + '에서 제안이 도착했어요.\n' + what(e.lead) + '\n받은 제안 보기: ' + origin + '/' });
         } else if (e.t === 'chosen') {
             const pa = partners.find(p => p && String(p.id) === String(e.prop.partnerId)), to = pa && !pa.smsOff ? mobile(pa.phone) : '';
-            if (to) out.push({ kind: '상담 신청→사무소', to: [to], text: '[건축ON] 고객이 귀사 제안에 상담을 신청했어요.\n' + what(e.lead) + '\n사무소 로그인 > 내 현황에서 고객 연락처를 확인해 주세요.\n' + origin + '/' });
+            if (to) out.push({ kind: '상담 신청→사무소', to: [to], vars: V(e.lead), text: '[건축ON] 고객이 귀사 제안에 상담을 신청했어요.\n' + what(e.lead) + '\n사무소 로그인 > 내 현황에서 고객 연락처를 확인해 주세요.\n' + origin + '/' });
         }
         else if (e.t === 'app') {
             const a = e.app, to = mobile(a.phone), nm = String(a.office || '사무소').slice(0, 30);
             if (!to) return;
-            if (a.status === '승인') { const pa = partners.find(p => p && String(p.id) === String(a.pid)); out.push({ kind: '가입 승인→신청자', to: [to], text: '[건축ON] ' + nm + ' 가입이 승인되었습니다.' + (pa && pa.code ? '\n아래 링크를 누르면 바로 로그인됩니다.\n' + origin + '/#c=' + pa.code + '\n(사무소 코드: ' + pa.code + ')' : '\n' + origin + '/') }); }
+            if (a.status === '승인') { const pa = partners.find(p => p && String(p.id) === String(a.pid)); out.push({ kind: '가입 승인→신청자', to: [to], vars: pa && pa.code ? { '사무소명': nm, '코드': String(pa.code) } : null, text: '[건축ON] ' + nm + ' 가입이 승인되었습니다.' + (pa && pa.code ? '\n아래 링크를 누르면 바로 로그인됩니다.\n' + origin + '/#c=' + pa.code + '\n(사무소 코드: ' + pa.code + ')' : '\n' + origin + '/') }); }
             else out.push({ kind: '가입 반려→신청자', to: [to], text: '[건축ON] ' + nm + ' 가입 신청이 반려되었습니다.' + (a.reason ? '\n사유: ' + String(a.reason).slice(0, 60) : '') + '\n문의는 건축ON 카카오톡 채널로 부탁드립니다.' });
         }
     });
@@ -259,7 +313,7 @@ async function push(store, body, origin) {
                 const list = buildSms(evs, all.partners, origin);
                 if (!list.length) await smsLog(store, { t: '건너뜀', why: '받을 번호 없음 (' + evs.map(e => e.t === 'lead' ? '새 요청: 번호 등록된 사무소 없음' : e.t === 'prop' ? '제안 도착: 고객 번호 형식 오류' : e.t === 'chosen' ? '상담 신청: 사무소 번호 없음' : '가입 결과: 신청자 번호 오류').join(', ') + ')' });
                 else if (n > 400) await smsLog(store, { t: '건너뜀', why: '시간당 발송 한도 초과' });
-                else { sendSms.last = ''; all.sms = await (module.exports._sms || sendSms)(list); for (const m of list) await smsLog(store, { t: m.kind || '알림', to: m.to.map(maskP).join(', '), ok: !sendSms.last, why: sendSms.last || '' }); }
+                else { all.sms = await sendAll(store, list); }
             } catch (e) { console.error('알림 처리 오류:', e && e.message); }
         }
         return all;
@@ -345,7 +399,7 @@ async function handler(req, res, storeOverride) {
                 const pw = process.env.ADMIN_PASSWORD;
                 if (!pw) return res.status(500).json({ ok: false, error: 'ADMIN_PASSWORD 미설정' });
                 if (String(body.password || '') !== pw) { await new Promise(r => setTimeout(r, 800)); return res.status(401).json({ ok: false, error: '비밀번호가 올바르지 않습니다.' }); }
-                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); return res.status(200).json({ ok: true, log: (Array.isArray(L) ? L : []).map(parse).filter(Boolean) }); }
+                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); return res.status(200).json({ ok: true, log: (Array.isArray(L) ? L : []).map(parse).filter(Boolean), kakao: { on: kkOn(), tpl: Object.keys(KK_TPL).filter(kd => !!process.env[KK_TPL[kd]]) } }); }
                 if (body.a === 'smstest') {
                     const to = mobile(body.phone);
                     if (!to) return res.status(400).json({ ok: false, error: '휴대폰 번호를 정확히 입력해 주세요.' });
@@ -368,4 +422,5 @@ async function handler(req, res, storeOverride) {
 }
 
 module.exports = handler;
+module.exports._kk = { kkFill, sendKakao, sendAll, kkOn };
 module.exports._test = { sweep, mergeLead, mergePartner, mergeMisc, push, readAll, buildSms };
