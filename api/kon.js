@@ -180,8 +180,11 @@ async function sendSms(list) {
     return sent;
 }
 
+// 알림톡 기본값 (비밀 값 아님: 서비스 식별자·채널 아이디·템플릿 코드). Vercel 환경변수로 바꿔 끼울 수 있다. 발송에는 NCP_ACCESS_KEY·NCP_SECRET_KEY 가 따로 필요하다.
+const KK_DEF = { NCP_KAKAO_SERVICE_ID: 'ncp:kkobizmsg:kr:373314921467:dbym-sms', NCP_KAKAO_CHANNEL: '@건축견적계산기', NCP_KAKAO_TPL_REQUEST: 'konreq01', NCP_KAKAO_TPL_PROPOSAL: 'konprop01', NCP_KAKAO_TPL_CHOSEN: 'konchosen01', NCP_KAKAO_TPL_APPROVED: 'konjoin01' };
+const kkEnv = (n) => process.env[n] || KK_DEF[n] || '';
 const KK_TPL = { '새 요청→사무소': 'NCP_KAKAO_TPL_REQUEST', '제안 도착→고객': 'NCP_KAKAO_TPL_PROPOSAL', '상담 신청→사무소': 'NCP_KAKAO_TPL_CHOSEN', '가입 승인→신청자': 'NCP_KAKAO_TPL_APPROVED' };
-const kkConf = () => ({ ak: process.env.NCP_ACCESS_KEY, sk: process.env.NCP_SECRET_KEY, sid: process.env.NCP_KAKAO_SERVICE_ID, ch: process.env.NCP_KAKAO_CHANNEL, from: process.env.NCP_SENDER });
+const kkConf = () => ({ ak: process.env.NCP_ACCESS_KEY, sk: process.env.NCP_SECRET_KEY, sid: kkEnv('NCP_KAKAO_SERVICE_ID'), ch: kkEnv('NCP_KAKAO_CHANNEL'), from: process.env.NCP_SENDER });
 const kkOn = () => { const c = kkConf(); return !!(c.ak && c.sk && c.sid && c.ch); };
 const kkFill = (s, vars) => String(s == null ? '' : s).replace(/#\{([^}]+)\}/g, (m, key) => { const v = vars && vars[String(key).trim()]; return v == null || v === '' ? m : String(v); });
 async function ncpCall(method, path, body) {
@@ -205,7 +208,7 @@ async function kkTemplate(store, code) {
 }
 // 한 건을 알림톡으로 보낸다. 성공하면 보낸 수, 알림톡을 쓸 수 없으면 -1 (호출한 쪽에서 문자로 보냄)
 async function sendKakao(store, m) {
-    const code = process.env[KK_TPL[m.kind] || ''];
+    const code = kkEnv(KK_TPL[m.kind] || '');
     if (!kkOn() || !code || !m.vars) return -1;
     try {
         const c = kkConf(), tp = await kkTemplate(store, code), content = kkFill(tp.content, m.vars);
@@ -399,7 +402,7 @@ async function handler(req, res, storeOverride) {
                 const pw = process.env.ADMIN_PASSWORD;
                 if (!pw) return res.status(500).json({ ok: false, error: 'ADMIN_PASSWORD 미설정' });
                 if (String(body.password || '') !== pw) { await new Promise(r => setTimeout(r, 800)); return res.status(401).json({ ok: false, error: '비밀번호가 올바르지 않습니다.' }); }
-                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); return res.status(200).json({ ok: true, log: (Array.isArray(L) ? L : []).map(parse).filter(Boolean), kakao: { on: kkOn(), tpl: Object.keys(KK_TPL).filter(kd => !!process.env[KK_TPL[kd]]) } }); }
+                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); return res.status(200).json({ ok: true, log: (Array.isArray(L) ? L : []).map(parse).filter(Boolean), kakao: { on: kkOn(), tpl: Object.keys(KK_TPL).filter(kd => !!kkEnv(KK_TPL[kd])) } }); }
                 if (body.a === 'smstest') {
                     const to = mobile(body.phone);
                     if (!to) return res.status(400).json({ ok: false, error: '휴대폰 번호를 정확히 입력해 주세요.' });
