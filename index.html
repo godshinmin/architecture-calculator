@@ -1189,6 +1189,18 @@ html[data-theme=dark]{--stp:var(--p-hi)}
 html[data-theme=dark] .bnav button{color:#b5b5b5}
 .bnav button[aria-current="page"],.sg-nav button[aria-current="page"]{color:var(--p)}
 html[data-theme=dark] .bnav button[aria-current="page"]{color:var(--p-hi)}
+.pc-ban{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);font:inherit;color:var(--ink);text-align:left}.pc-ban>span:nth-child(2){flex:1;min-width:0}.pc-ban b{display:block;font-size:16px;font-weight:800}.pc-ban small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.pc-prog{margin:0 0 12px}.pc-bar{height:6px;border-radius:3px;background:var(--band);overflow:hidden}.pc-bar i{display:block;height:100%;background:#2f54d0;border-radius:3px;transition:width .2s}.pc-pl{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.pc-pl b{font-size:14px;font-weight:800}.pc-pl small{font-size:11.5px;color:var(--muted)}
+.pc-src{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;vertical-align:middle;background:var(--band);color:var(--muted)}.pc-src.pub{background:#e7f4ec;color:#1f6b45}.pc-src.self{background:#eaf0fc;color:#2a4f97}.pc-src.att{background:#f1ecfa;color:#5a4192}
+.pc-lead{font-size:13px;color:var(--ink2);margin:-4px 0 10px}.pc-it{padding:12px 0;border-top:1px solid var(--line)}.pc-it:first-of-type{border-top:0}.pc-it>b{display:block;font-size:14.5px;font-weight:700;margin-bottom:8px}
+.pc-5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.pc-5 button{min-height:38px;padding:4px 2px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:-.04em;line-height:1.15}.pc-5 button[aria-pressed=true]{border-color:#2f54d0;background:#2f54d0;color:#fff}
+.inp.sm{margin-top:8px;min-height:42px;font-size:14px}.pc-ph{display:inline-flex;align-items:center;gap:4px;margin-top:8px;cursor:pointer;font-size:13px}.pc-tip{display:flex;gap:6px;align-items:flex-start;margin:8px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.45}
+.pc-tags{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink2);line-height:1.7}
+.pc-r{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.pc-ri{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--band);color:var(--muted)}.pc-r b{display:block;font-size:14px;font-weight:700}.pc-r i{display:inline-block;font-style:normal;font-size:12px;font-weight:800;margin-top:2px}.pc-r small{display:block;font-size:12.5px;color:var(--ink2);line-height:1.5;margin-top:3px}.pc-r small b{display:inline;font-size:inherit;font-weight:800}
+.pc-r.ok .pc-ri{background:#e7f4ec;color:#1f6b45}.pc-r.ok i{color:#1f6b45}.pc-r.doc .pc-ri{background:#eaf0fc;color:#2a4f97}.pc-r.doc i{color:#2a4f97}.pc-r.pro .pc-ri{background:#fdf0e3;color:#a2540f}.pc-r.pro i{color:#a2540f}.pc-r.na i{color:var(--muted)}
+.pc-cnt{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.pc-cnt span{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--band);color:var(--ink2)}.pc-cnt .ok{background:#e7f4ec;color:#1f6b45}.pc-cnt .doc{background:#eaf0fc;color:#2a4f97}.pc-cnt .pro{background:#fdf0e3;color:#a2540f}
+.pc-disc{margin:14px 4px 0;padding:12px 14px;border-radius:12px;background:var(--band);font-size:12.5px;line-height:1.6;color:var(--ink2)}
+html[data-theme=dark] .pc-src.pub,html[data-theme=dark] .pc-r.ok .pc-ri,html[data-theme=dark] .pc-cnt .ok{background:#143a28;color:#8fd6ae}html[data-theme=dark] .pc-src.self,html[data-theme=dark] .pc-r.doc .pc-ri,html[data-theme=dark] .pc-cnt .doc{background:#1b2f57;color:#a9c3f5}html[data-theme=dark] .pc-r.pro .pc-ri,html[data-theme=dark] .pc-cnt .pro{background:#4a2c0c;color:#f3c08a}html[data-theme=dark] .pc-r.ok i{color:#8fd6ae}html[data-theme=dark] .pc-r.doc i{color:#a9c3f5}html[data-theme=dark] .pc-r.pro i{color:#f3c08a}
 /* v103 가독성: 글 줄이기 · 버튼 글자 키우기 · 간격 조이기 · 정렬 */
 .sec{padding:14px}.sec>h3{font-size:16.5px;margin-bottom:10px}
 .btn{min-height:50px;font-size:17px;font-weight:800;padding:0 14px;letter-spacing:-.02em}.btn.sm{min-height:42px;font-size:15px;font-weight:800}
@@ -1556,6 +1568,10 @@ act:{cat:'permit', name:'행위허가', icon:'doc', desc:'아파트·상가 공�
     {id:'area', label:'대상 면적', type:'num', unit:'㎡', def:0, help:'모르면 0으로 두세요'},
     {id:'memo', label:'상황 설명', type:'text', def:'아파트 단지 내 상가 1층을 학원으로 바꾸려고 합니다. 관리사무소에서 행위허가를 받아오라고 합니다.'}],
   calc(v){ return {badge:'건축사 확인 후 제안', adm:'행위허가', period:'-', items:[], rel:['usage','remodel'], warns:[], tone:'ok', noPrice:true, checks:['관리규약·입주자 동의 요건 확인 (공동주택)','건축물대장·토지이용계획 확인','필요한 도면·구조 검토 범위 판단','예상 비용과 기간 제안'], sub:String(v.kind||'행위허가').replace(/ \(.*$/,'')}; }},
+precheck:{cat:'permit', name:'용도변경 사전검토', icon:'doc', desc:'주소·층·희망 용도와 소방·편의시설 상태를 입력하면 사전검토 자료를 만들고 건축사에게 견적을 요청', tag:'사전검토',
+  intro:'건물과 희망 용도, 소방·피난, 장애인 편의시설 상태를 단계별로 입력하면 사전검토 자료가 만들어지고, 그대로 건축사에게 검토와 견적을 요청할 수 있어요.',
+  fields:[{id:'memo', label:'요청사항', type:'text', def:''}],
+  calc(v){ return {badge:'건축사 확인 후 제안', adm:'용도변경', period:'-', items:[], rel:['usage','record'], warns:[], tone:'ok', noPrice:true, checks:['입력한 사전검토 자료 확인','용도변경 절차·시설 기준 검토','필요한 추가 자료 안내','업무 범위에 맞춘 비용과 일정 제안'], sub:'용도변경 사전검토'}; }},
 unknown:{cat:'permit', name:'건축사 상담하기', icon:'q', desc:'목록에 없거나 어떤 절차인지 모를 때 · 상황만 적으면 건축사가 판단', tag:'자유 질문',
   intro:'어떤 절차인지 몰라도 괜찮아요. 상황을 적어주시면 건축사가 필요한 절차와 예상 비용을 정리해서 제안합니다.',
   fields:[{id:'memo', label:'상황 설명', type:'text', def:'건물 2층을 사무실로 쓰다가 필라테스 학원을 하려고 합니다. 바닥 공사도 해야 하는데 무슨 절차가 필요한지 모르겠어요.'}],
@@ -2040,7 +2056,7 @@ function addLogoFiles(fs){ fs=fs.filter(f=>IMG_TYPES.test(f.type||'')).slice(0,3
   fs.forEach(f=>loadImageFile(f,480,'image/png',1,(err,url)=>{ if(!err){ S.logos.unshift({t:f.name.replace(/\.[^.]+$/,'').slice(0,60), src:url}); ok++; } if(++n===fs.length){ toast(ok?(saveLogos()?'로고 '+ok+'개를 올렸어요':'저장 공간이 부족해요'):'올리지 못했어요'); render(); } })); }
 function loadLogos(){ try{ const v=JSON.parse(localStorage.getItem('kon_logos')||'null'); if(Array.isArray(v)) return v.filter(l=>l&&typeof l.t==='string').map(l=>({t:l.t.slice(0,60), src:safeImg(l.src)})).slice(0,60); }catch(e){} return SAMPLE_LOGOS.slice(); }
 function saveLogos(){ try{ localStorage.setItem('kon_logos',JSON.stringify(S.logos.filter(l=>!l.sample))); localStorage.setItem('kon_logos_cleared', S.logos.some(l=>l.sample)?'0':'1'); return true; }catch(e){ return false; } }
-const ICO={act:'act-permit',usage:'change-use',record:'amend-record',illegal:'legalization',remodel:'major-repair',ext:'extension',ev:'elevator',demolish:'demolition',temp:'temporary',startup:'business-review',unknown:'consult',unknownNew:'consult',unknownInt:'consult',
+const ICO={precheck:'nav-check',act:'act-permit',usage:'change-use',record:'amend-record',illegal:'legalization',remodel:'major-repair',ext:'extension',ev:'elevator',demolish:'demolition',temp:'temporary',startup:'business-review',unknown:'consult',unknownNew:'consult',unknownInt:'consult',
   scale:'scale-review',house:'single-house',dagagu:'multi-family',dasedae:'multi-unit',geun:'neighborhood',mixed:'shop-house',apt:'apartment',shop:'retail',academy:'academy',clinic:'clinic',cafe:'cafe',office:'office'};
 const icoImg=(id,sz)=>`<img class="kico" src="icons/kon/${id}.svg" width="${sz}" height="${sz}" alt="" aria-hidden="true" decoding="async">`;
 const tIco=(k,sz)=>ICO[k]?icoImg(ICO[k],sz):(EM[k]||'📋');
@@ -2095,7 +2111,7 @@ function vHome(){
     ${S.cat==='permit'?(()=>{ const G=[['쓰임을 바꿔요','가게를 열거나 업종을 바꿀 때','change-use','pga',['usage','record','startup','act']],['건물을 고쳐요','넓히고, 고치고, 철거할 때','major-repair','pgb',['ext','remodel','ev','demolish','temp']]];
       const used=G.flatMap(g=>g[4]).concat(['illegal']), rest=main.filter(([k])=>!used.includes(k)), T=([k,t])=>`<button data-act="type" data-k="${k}"><span class="e" aria-hidden="true">${tIco(k,64)}</span><span class="l">${t.name.replace(' (특별법)','')}</span></button>`;
       return G.map(([h,sub,ico,cls,ks],gi)=>{ const its=ks.map(k=>main.find(([x])=>x===k)).filter(Boolean).concat(gi===1?rest:[]); return its.length?`<section class="pg ${cls}"><div class="pg-h"><span class="pg-i" aria-hidden="true">${icoImg(ico,44)}</span><span><b>${h}</b><small>${sub}</small></span></div><div class="sg-grid pg-g">${its.map(T).join('')}</div></section>`:''; }).join('')
-        +`<section class="sg-grid pg-u">${main.some(([k])=>k==='illegal')?`<button data-act="type" data-k="illegal"><span class="e" aria-hidden="true">${tIco('illegal',64)}</span><span class="l">양성화</span></button>`:''}<button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">건축사 상담하기</span></button>`:''}<button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button></section>`; })():`<section class="sg-grid"><button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button><button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${main.map(([k,t])=>`<button data-act="type" data-k="${k}"><span class="e" aria-hidden="true">${tIco(k,64)}</span><span class="l">${t.name.replace(' (특별법)','')}</span></button>`).join('')}${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">건축사 상담하기</span></button>`:''}</section>`}
+        +`<button class="pc-ban" data-act="type" data-k="precheck"><span aria-hidden="true">${icoImg('nav-check',44)}</span><span><b>용도변경 사전검토</b><small>소방·편의시설까지 확인하고 건축사 견적 요청</small></span>${ic('chev',18)}</button><section class="sg-grid pg-u">${main.some(([k])=>k==='illegal')?`<button data-act="type" data-k="illegal"><span class="e" aria-hidden="true">${tIco('illegal',64)}</span><span class="l">양성화</span></button>`:''}<button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">건축사 상담하기</span></button>`:''}<button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button></section>`; })():`<section class="sg-grid"><button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button><button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${main.map(([k,t])=>`<button data-act="type" data-k="${k}"><span class="e" aria-hidden="true">${tIco(k,64)}</span><span class="l">${t.name.replace(' (특별법)','')}</span></button>`).join('')}${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">건축사 상담하기</span></button>`:''}</section>`}
     <button class="sg-promo" data-act="type" data-k="illegal"><span><small>시행 ${S.cfg.yh.start.replace(/-/g,'.')} · 2028.06.16 마감</small><b>위반건축물,<br>이번엔 합법으로</b></span><span class="pi" aria-hidden="true">${chImg('c_tape','pi-img')}</span></button>
     ${S.cfg.show.logos?marquee():''}
     <div class="band"></div>
@@ -2581,7 +2597,7 @@ function vPitches(){
     return `<article class="pc"><div style="display:flex;gap:12px;align-items:center">${officeBtn2(pa,pav(pa,44))}<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px">${officeBtn2(pa,`<b style="font-size:15px">${esc(pa.name)}</b>`)}${badgeOk(16)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(pa.office||'')}</div></div>${officeBtn2(pa,'<span class="ofl-t">소개 보기 ›</span>')}</div>
       <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 10px"><b style="font-size:clamp(18px,5.6vw,22px);color:var(--acc);letter-spacing:-.5px;word-break:keep-all">${man(p.lo)}${p.hi>p.lo?'~'+man(p.hi):''}<span style="font-size:14px">원</span></b><span style="font-size:13px;font-weight:700;color:var(--ink2)">${esc(p.period||'')}</span></div>
       ${r.noPrice?'':rtBar(r.lo,r.hi,p.lo,p.hi)}
-      ${(p.items||[]).length?`<table class="it3"><thead><tr><th>항목</th><th>금액</th><th>비고</th></tr></thead><tbody>${p.items.map(i=>`<tr><td>${esc(i.n)}</td><td class="n">${man(i.amt)}원</td><td>${i.extra?'별도·추가':'포함'}</td></tr>`).join('')}</tbody></table>`:''}<p class="pc-cm">"${esc(p.comment||'')}"</p>${p.reason?`<p class="help" style="margin:0">가격 차이 사유 · ${esc(p.reason)}</p>`:''}
+      ${(p.items||[]).length?`<table class="it3"><thead><tr><th>항목</th><th>금액</th><th>비고</th></tr></thead><tbody>${p.items.map(i=>`<tr><td>${esc(i.n)}</td><td class="n">${man(i.amt)}원</td><td>${i.extra?'별도·추가':'포함'}</td></tr>`).join('')}</tbody></table>`:''}${p.x?`<dl class="cond" style="margin-top:10px">${[['업무 범위',p.x.scope],['현장 확인',p.x.visit],['필요한 추가 자료',p.x.need],['제외 업무',p.x.excl]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`:''}<p class="pc-cm">"${esc(p.comment||'')}"</p>${p.reason?`<p class="help" style="margin:0">가격 차이 사유 · ${esc(p.reason)}</p>`:''}
       ${p.chosen?`<div class="bizcard"><div class="bc-top">${pav(pa,40)}<div><b>${esc(pa.name)}</b><small>대표 ${esc(pa.ceo||'-')} 건축사</small></div><span class="st ok">상담 연결됨</span></div>
         <dl class="cond" style="margin:10px 0"><dt>소재지</dt><dd>${esc(pa.office||'-')}</dd><dt>상담</dt><dd>카카오톡으로만 진행</dd></dl>
         ${ktalkUrl(pa)?`<a class="btn sm kbtn" href="${esc(ktalkUrl(pa))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none">카카오톡으로 상담하기</a>`:(SY.on?`<div class="note ok" style="margin:0"><span>${ic('check',16,2.5)} <b>상담 신청이 전달됐어요</b><br><small>사무소에서 남기신 연락처로 곧 연락드려요</small></span></div>`:`<button class="btn sm kbtn" data-act="toast" data-m="사무소 카카오톡 채널로 연결돼요 (시연)" style="width:100%">카카오톡으로 상담하기</button>`)}
@@ -2776,15 +2792,17 @@ function submitRequest(){ const q=S.req; if(!q||q.busy||S._submitting) return; c
   /* 제출 시점의 요청 데이터를 복사 (이후 다른 업무로 이동해도 섞이지 않게) */
   const t=TYPES[S.type], est=compute(), snap={epoch:S.draftEpoch, idem:'rq'+Date.now().toString(36)+Math.random().toString(36).slice(2,7), type:S.type, sub:est.sub||t.name, std:[est.lo||0,est.hi||0], unk:(est.unk||[]).length, brief:briefCoin(briefNow()),
     contact:{name:n, phone:ph}, via:S.cust?S.cust.via:'phone', tok:Math.random().toString(36).slice(2,8), consent:{consult:!!q.consent, marketing:!!q.mkt}, selfSum:S.reqSelf?S.reqSelf.text:'', photos:(S.photos||[]).slice(), bldg:S.bldg?JSON.parse(JSON.stringify(S.bldg)):null, note:(S.note||S.vals.memo||'').trim(), region:S.addr?addrRegion(S.addrText):'주소 미입력', addrFull:S.addr?(S.addrText+(String(S.addr2||'').trim()?' '+String(S.addr2).trim():'')):'', src:ATTR.src, kw:ATTR.kw};
+  if(S.type==='precheck'&&S.pc){ snap.pre=pcExport(); snap.brief.conds=pcConds(); snap.sub='용도변경 사전검토'+(S.pc.big?' · '+S.pc.big:''); snap.brief.sub=snap.sub; }
   q.busy=true; S._submitting=true; render();
   setTimeout(()=>{ let id; try{ id=addLeadFrom(snap); }catch(err){ S._submitting=false; q.busy=false; render(); toast('저장하지 못했어요 · 입력 내용은 그대로예요. 다시 눌러주세요'); return; }
     S._submitting=false; q.busy=false;
+    if(snap.pre){ try{ localStorage.removeItem('kon_pre'); }catch(e){} S.pc=null; }
     clearDraft(); S.myReqs=(S.myReqs||[]).concat(id); if(!S.cust) S.cust={via:'phone', name:snap.contact.name, phone:snap.contact.phone};
     if(S.draftEpoch===snap.epoch){ S.reqId=id; S.viewReq=id; S.reqDone=true; S.contact=snap.contact; if(S.view==='gate') go('done',{},true); else { render(); toast('요청을 저장했어요 (시연)'); } }
     else toast('이전 요청을 저장했어요 (시연)');
   }, 400); }
 function addLeadFrom(snap){ const ex=DB.leads.find(l=>l.idem===snap.idem); if(ex) return ex.id; const id=SY.on?syId():DB.seq++;
-  DB.leads.unshift({id, idem:snap.idem, bldg:snap.bldg, via:snap.via, tok:snap.tok, at:nowStr(), name:snap.contact.name, phone:snap.contact.phone, type:snap.type, region:snap.region, src:snap.src, kw:snap.kw, sub:snap.sub, std:snap.std, unk:snap.unk, want:true, cap:5, consent:Object.assign({at:nowStr(), ver:'시안 v1'}, snap.consent), selfSum:snap.selfSum, demo:true, photos:snap.photos, addrFull:snap.addrFull||'', note:snap.note, brief:snap.brief, stage:'미처리', closed:false, contract:0, props:[],
+  DB.leads.unshift({id, idem:snap.idem, bldg:snap.bldg, via:snap.via, tok:snap.tok, at:nowStr(), name:snap.contact.name, phone:snap.contact.phone, type:snap.type, region:snap.region, src:snap.src, kw:snap.kw, sub:snap.sub, std:snap.std, unk:snap.unk, want:true, cap:5, consent:Object.assign({at:nowStr(), ver:'시안 v1'}, snap.consent), selfSum:snap.selfSum, demo:true, photos:snap.photos, addrFull:snap.addrFull||'', note:snap.note, pre:snap.pre||null, brief:snap.brief, stage:'미처리', closed:false, contract:0, props:[],
     log:[[nowStr(), '시연 요청 저장 (실제 접수·알림 없음)'],[nowStr(), '등록 파트너 전체 '+DB.partners.filter(p=>p.on&&reqMatchesPartner(snap.region,p)).length+'곳에 새 요청 카톡 알림 (시연 · 목록과 같은 기준)']], memo:''});
   return id; }
 function selOf(k){ return S.sel[k]||(S.sel[k]=[]); }
@@ -3191,7 +3209,7 @@ function partnerCard(r, pid){ const x=r.src, mine=pid?r.props.find(p=>p.partnerI
     note:x.note||'', photoN:r.kind==='lead'?(x.photos||[]).length:(x.photoN||0), photos:r.kind==='lead'?(x.photos||[]).slice():[], bldg:r.kind==='lead'&&x.bldg?JSON.parse(JSON.stringify(x.bldg)):null, brief:r.brief,
     mine:mine?Object.assign({},mine):null, contact:(mine&&r.kind==='lead'&&hasGrant(x.id,pid))?{name:x.name, phone:x.phone, addr:x.addrFull||''}:null}; }
 function allReqs(){ return DB.leads.map(l=>findReq(l.id)).concat(archSamples().map(s=>findReq(s.id))); }
-const TYPE_FIELD={usage:'용도변경',record:'기재사항 변경',illegal:'위반건축물 양성화',remodel:'대수선',ext:'증축',ev:'엘리베이터',demolish:'해체·멸실',temp:'가설건축물',startup:'창업 입점 검토',scale:'신축 · 규모 검토',house:'신축 · 주택',dagagu:'신축 · 주택',dasedae:'신축 · 주택',geun:'신축 · 근생',mixed:'신축 · 근생',apt:'아파트 인테리어',shop:'상가 인테리어',academy:'상가 인테리어',clinic:'상가 인테리어',cafe:'상가 인테리어',office:'상가 인테리어'};
+const TYPE_FIELD={precheck:'용도변경',usage:'용도변경',record:'기재사항 변경',illegal:'위반건축물 양성화',remodel:'대수선',ext:'증축',ev:'엘리베이터',demolish:'해체·멸실',temp:'가설건축물',startup:'창업 입점 검토',scale:'신축 · 규모 검토',house:'신축 · 주택',dagagu:'신축 · 주택',dasedae:'신축 · 주택',geun:'신축 · 근생',mixed:'신축 · 근생',apt:'아파트 인테리어',shop:'상가 인테리어',academy:'상가 인테리어',clinic:'상가 인테리어',cafe:'상가 인테리어',office:'상가 인테리어'};
 function fieldOn(pa){ const f=(pa&&pa.fields)||[]; return !!pa && f.length>0 && !f.includes('전체') && f.length<FIELDS_ALL.length; }
 function inField(type, pa){ const k=TYPE_FIELD[type]; return !k || !fieldOn(pa) || pa.fields.includes(k); }
 function archFeed(){ const pa=activePartner(), pid=pa&&pa.id; return allReqs().filter(r=>reqIsOpen(r) && r.props.length<5 && !(pid&&r.props.some(p=>p.partnerId===pid)) && (!pa||reqMatchesPartner(r.src.region, pa))).map(r=>partnerCard(r,pid)); }
@@ -3203,7 +3221,7 @@ function draftTotal(d){ let t=0, err=''; const num=v=>{ const x=String(v==null?'
   (d.items||[]).forEach(it=>{ if(it.on) t+=num(it.amt); }); (d.extra||[]).forEach(it=>{ const a=num(it.amt); if(a>0 && !String(it.n||'').trim()) err=err||'기타 항목 이름을 적어주세요'; t+=a; });
   return {total:Math.round(t*100)/100, err}; }
 function draftInput(d){ const tt=draftTotal(d); const items=(d.items||[]).filter(i=>i.on&&+i.amt>0).map(i=>({n:i.n, amt:Math.round(parseFloat(i.amt)*1e4)})).concat((d.extra||[]).filter(i=>String(i.n||'').trim()&&+i.amt>0).map(i=>({n:String(i.n).trim().slice(0,30), amt:Math.round(parseFloat(i.amt)*1e4), extra:true})));
-  return {p1:tt.err?'x':(tt.total>0?String(tt.total):''), p2:d.mode==='range'?String(d.p2||''):'', period:d.period, comment:d.comment, reason:d.reason, items:items.slice(0,20), itemErr:tt.err}; }
+  return {p1:tt.err?'x':(tt.total>0?String(tt.total):''), p2:d.mode==='range'?String(d.p2||''):'', period:d.period, comment:d.comment, reason:d.reason, items:items.slice(0,20), itemErr:tt.err, x:(d.scope||d.need||d.excl||d.visit)?{scope:String(d.scope||'').slice(0,200), visit:d.visit||'포함', need:String(d.need||'').slice(0,120), excl:String(d.excl||'').slice(0,120)}:null}; }
 function checkAmount(d){ const s1=String(d.p1==null?'':d.p1).trim(), s2=String(d.p2==null?'':d.p2).trim();
   if(!s1) return {err:'최소 금액을 입력해주세요'}; if(!/^\d+(\.\d{1,2})?$/.test(s1)) return {err:'최소 금액은 숫자로만 입력해주세요 (만원 단위)'};
   if(s2 && !/^\d+(\.\d{1,2})?$/.test(s2)) return {err:'최대 금액은 숫자로만 입력해주세요 (만원 단위)'};
@@ -3226,7 +3244,7 @@ function createProposal(reqId, partnerId, input){
   const coin=cn(r.brief), unlimited=typeof pa.credit!=='number', charged=0;
   if(!unlimited && pa.credit<coin*2) return {err:'코인이 부족해요 · 열람 '+coin+' + 상담 '+coin+' = '+(coin*2)+'코인이 필요해요 (현재 '+pa.credit+'코인)', code:'coin'};
   /* ---- 여기서부터 데이터 변경 ---- */
-  const pr={id:'pr'+(SY.on?Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36):(DB.pseq++)), partnerId:pa.id, p:pa.name, lo:v.lo, hi:v.hi, mid:v.mid, amt:Math.round(v.lo/1e4)+'~'+Math.round(v.hi/1e4)+'만', period, comment, reason:(g&&g.off)?reason:'', items:Array.isArray(input.items)?input.items.filter(i=>i&&+i.amt>0).slice(0,20).map(i=>({n:String(i.n||'').slice(0,30), amt:Math.round(+i.amt), extra:!!i.extra})):[], coin, charged, pay:'open', ver:(r.brief&&Number.isFinite(+r.brief.ver))?+r.brief.ver:0, at:nowStr(), ts:Date.now(), opened:null, chosen:null, ret:null, demo:true};
+  const pr={id:'pr'+(SY.on?Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36):(DB.pseq++)), partnerId:pa.id, p:pa.name, lo:v.lo, hi:v.hi, mid:v.mid, amt:Math.round(v.lo/1e4)+'~'+Math.round(v.hi/1e4)+'만', period, comment, reason:(g&&g.off)?reason:'', items:Array.isArray(input.items)?input.items.filter(i=>i&&+i.amt>0).slice(0,20).map(i=>({n:String(i.n||'').slice(0,30), amt:Math.round(+i.amt), extra:!!i.extra})):[], coin, charged, pay:'open', x:(input.x&&typeof input.x==='object')?{scope:String(input.x.scope||'').slice(0,200), visit:String(input.x.visit||'').slice(0,10), need:String(input.x.need||'').slice(0,120), excl:String(input.x.excl||'').slice(0,120)}:null, ver:(r.brief&&Number.isFinite(+r.brief.ver))?+r.brief.ver:0, at:nowStr(), ts:Date.now(), opened:null, chosen:null, ret:null, demo:true};
   r.props.push(pr); pa.sent++;
   if(r.kind==='lead'){ const l=r.src; if(l.stage==='미처리') l.stage='제안중'; l.log.push([nowStr(), pa.name+' 제안 (고객 열람 시 '+coin+'코인 · 상담 시 '+coin+'코인'+(unlimited?' · 차감 없음':'')+') · 고객에게 제안 도착 알림 (시연)']); if(r.props.length<5) l.log.push([nowStr(), '다른 파트너에게 "'+(5-r.props.length)+'자리 남음" 카톡 알림 (시연)']); }
   return {ok:true, prop:pr, charged}; }
@@ -3289,6 +3307,7 @@ function vArchPitch(){
       ${b.unk.length?`<p style="font-size:12px;color:rgba(255,255,255,.7);margin:10px 0 0">모르겠어요 항목이 있어 범위를 ±20%로 넓게 보여줬어요</p>`:''}</div>
     <section class="sec"><h3>${hic('list')}고객이 입력한 조건</h3>${b.legacy?'<p class="help" style="margin:0 0 8px">이전 방식으로 접수된 요청이라 요약만 있어요</p>':''}<dl class="cond">${b.conds.map(([k,vv,u])=>`<dt>${esc(k)}</dt><dd${u?' style="color:var(--dl,#b45309)"':''}>${esc(String(vv))}</dd>`).join('')}</dl></section>
     ${b.unk.length?`<div class="note warn"><span>${ic('alert',16)} <b>고객이 모르겠다고 한 항목 ${b.unk.length}개</b><br>${esc(b.unk.join(', '))} — 상담 때 확인이 필요해요</span></div>`:''}
+    ${r.src&&r.src.pre?preBlock(r.src.pre):''}
     ${x.note?`<section class="sec"><h3>${hic('list')}특이사항</h3><p style="margin:0;white-space:pre-wrap;line-height:1.6">${esc(x.note)}</p></section>`:''}
     ${x.bldg?`<section class="sec">${bldgCard(x.bldg,{src:'고객이 고른 주소로 자동 조회'})}</section>`:''}
     <section class="sec"${x.photoN?'':' hidden'}><h3>${hic('camera')}현장 사진 ${x.photoN}장</h3>${x.photos.length?`<div class="phg">${x.photos.map((u,i)=>{ const su=safeImg(u); return su?`<button class="pht" data-act="lbx" data-i="${i}" aria-label="현장 사진 ${i+1} 크게 보기"><img src="${esc(su)}" alt="현장 사진 ${i+1}"></button>`:''; }).join('')}</div>`:x.photoN?`<p class="help">예시 요청서라 사진 자리만 표시해요</p>`:'<p class="help">올린 사진이 없어요</p>'}</section>
@@ -3307,6 +3326,10 @@ function vArchPitch(){
         <div id="gapw" class="note warn" style="${g&&g.off?'':'display:none;'}margin-top:8px"><span><b id="gapt">${g&&g.off?'제안 금액이 AI 예상보다 '+pct(g.r)+' '+(g.r>0?'높아요':'낮아요'):''}</b><br>AI 범위와 차이가 커요. 사유를 골라주시면 고객에게 설명되고, AI 예상 비용을 고치는 데 쓰여요.</span></div>
         <div class="f" id="gapr" style="${g&&g.off?'':'display:none;'}margin-top:8px"><label class="lbl" for="p5">가격 차이 사유 *</label><select id="p5" class="inp" data-pd="reason"><option value="">선택해 주세요</option>${GAP_REASONS.map(o=>`<option${d.reason===o?' selected':''}>${o}</option>`).join('')}</select></div>
       <div class="f" style="margin-top:12px"><label class="lbl" for="pper">예상 기간 *</label><select id="pper" class="inp" data-pd="period">${PERIODS.map(y=>`<option${d.period===y?' selected':''}>${y}</option>`).join('')}</select></div>
+      ${r.src&&r.src.pre?`<div class="f"><label class="lbl" for="px1">검토·설계 업무 범위</label><textarea id="px1" class="inp" data-pd="scope" maxlength="200" placeholder="예: 현장 확인 1회, 용도변경 도서 작성, 인허가 대행">${esc(d.scope||'')}</textarea></div>
+      <div class="f"><label class="lbl" for="px2">현장 확인</label><select id="px2" class="inp" data-pd="visit">${['포함','미포함','추후 협의'].map(o=>`<option${(d.visit||'포함')===o?' selected':''}>${o}</option>`).join('')}</select></div>
+      <div class="f"><label class="lbl" for="px3">필요한 추가 자료</label><input id="px3" class="inp" data-pd="need" maxlength="120" value="${esc(d.need||'')}" placeholder="예: 평면도, 소방 완공검사증명서"></div>
+      <div class="f"><label class="lbl" for="px4">제외 업무</label><input id="px4" class="inp" data-pd="excl" maxlength="120" value="${esc(d.excl||'')}" placeholder="예: 소방 공사, 구조 검토"></div>`:''}
       <div class="f"><label class="lbl" for="p3">한 줄 의견 * <small>건축주가 가장 먼저 봐요 · 5~300자</small></label><textarea id="p3" class="inp" data-pd="comment" maxlength="300">${esc(d.comment)}</textarea></div></section>
     <button class="btn" data-act="sendPitch" data-id="${esc(key)}" ${S._sending?'disabled':''}>${ic('send',18)} 제안 보내기 · ${coin}코인 사용</button>
     <p class="help" style="text-align:center;font-weight:700;margin-top:-4px">${coinRule(coin)}</p>`}
@@ -3401,7 +3424,7 @@ function render(){
   if(PARTNER_VIEWS.includes(S.view) && !activePartner()){ if(S.view==='archPitch'&&S.akId) S.pendingReq=S.akId; if(SY.on&&!SY.ready&&!S._pv){ let ps=null; try{ ps=localStorage.getItem('kon_psess'); }catch(e){} if(ps) S._pv=S.view; } S.view='archLogin'; }
   const cat = S.type && ['form','gate','result','done','pitches','chat'].includes(S.view) ? TYPES[S.type].cat : S.cat;
   setAcc(['arch','archList','archPitch','archDash','archBuy','refund','admin'].includes(S.view) ? 'permit' : cat);
-  const V = {archLogin:vArchLogin, archSet:vArchSet, office:vOffice, archBuy:vArchBuy, refund:vRefund, browse:vBrowse, join:vJoin, joinMember:()=>vJoinStep('member'), joinAdmin:()=>vJoinStep('admin'), joinOwner:vJoinOwner, gate:vGate, done:vDone, self:vSelf, news:vNews, verify:vVerify, home:vHome, bldg:vBldg, form:vForm, choose:vChoose, find:vFind, result:vResult, pitches:vPitches, chat:vChat, arch:vArch, archList:vArchList, archPitch:vArchPitch, archDash:vArchDash, admin:vAdmin}[S.view] || vHome;
+  const V = {archLogin:vArchLogin, archSet:vArchSet, office:vOffice, archBuy:vArchBuy, refund:vRefund, browse:vBrowse, join:vJoin, joinMember:()=>vJoinStep('member'), joinAdmin:()=>vJoinStep('admin'), joinOwner:vJoinOwner, gate:vGate, done:vDone, self:vSelf, news:vNews, verify:vVerify, home:vHome, bldg:vBldg, pre:vPre, form:vForm, choose:vChoose, find:vFind, result:vResult, pitches:vPitches, chat:vChat, arch:vArch, archList:vArchList, archPitch:vArchPitch, archDash:vArchDash, admin:vAdmin}[S.view] || vHome;
   if(S.view==='news') S.view='home';
   const navOn = !PARTNER_VIEWS.includes(S.view) && !['admin','archLogin'].includes(S.view);
   { let H=V() + (navOn? bnav():'') + (S.palOpen? palSheet():'') + (SY.on? syBar() : (DEMO? demoBar():'')+(SY.off&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?`<div class="sybar bad" style="bottom:140px">● 공용 저장소 미연결 · 이 기기에만 저장돼요</div>`:'')); if(SY.on) H=H.replace(/\s*\((시연|예시)( · [^)<]*)?\)/g,''); document.getElementById('app').innerHTML = H; }
@@ -3419,6 +3442,7 @@ function updateLive(){
 }
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
+  if(a.slice(0,2)==='pc' && a!=='pcode' && typeof pcAct==='function' && pcAct(a,b)) return;
   if(a==='home'){ if(S.partner&&!S.custView&&!(S.adm&&S.adm.ok&&S.view==='admin')) go('archList',{}); else go('home',{type:null}); }
   else if(a==='custView'){ S.custView=b.dataset.v==='1'; try{ sessionStorage.setItem('kon_cv',S.custView?'1':''); }catch(e){} if(S.custView) go('home',{type:null}); else go('archList',{}); toast(S.custView?'고객 화면이에요 · 위쪽 버튼으로 사무소 화면에 돌아갈 수 있어요':'사무소 화면으로 돌아왔어요'); }
   else if(a==='nav'){ go(b.dataset.v,{selfType:null}); }
@@ -3434,7 +3458,7 @@ document.addEventListener('click', e=>{
   else if(a==='newsAdd'){ const t=document.getElementById('nt').value.trim(); if(!t){ toast('제목을 입력해주세요'); return; } const d=new Date(); S.news.unshift({cat:document.getElementById('nc').value, d:`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} 등록`, t, b:document.getElementById('nb').value.trim(), src:'링크', url:safeLink(document.getElementById('nu').value)}); render(); toast('건축 소식에 올렸어요'); }
   else if(a==='cat'){ S.cat=b.dataset.cat; render(); }
   else if(a==='back'){ back(); }
-  else if(a==='type'){ const k=b.dataset.k; const d=loadDraft(); if(d&&d.type===k&&!(S.type===k&&S.reqDone)){ restoreDraft(d); go('form',{type:k, cat:TYPES[k].cat}); toast('작성하던 내용을 이어서 보여드려요'); return; } startNew(k); go('form',{type:k, cat:TYPES[k].cat}); }
+  else if(a==='type'){ const k=b.dataset.k; if(k==='precheck'){ pcStart(false); return; } const d=loadDraft(); if(d&&d.type===k&&!(S.type===k&&S.reqDone)){ restoreDraft(d); go('form',{type:k, cat:TYPES[k].cat}); toast('작성하던 내용을 이어서 보여드려요'); return; } startNew(k); go('form',{type:k, cat:TYPES[k].cat}); }
   else if(a==='resumeDraft'){ const d=loadDraft(); if(!d){ toast('이어 쓸 내용이 없어요'); render(); return; } restoreDraft(d); go(['form','choose','result','gate'].includes(d.view)?d.view:'form',{type:d.type, cat:TYPES[d.type].cat}); }
   else if(a==='dropDraft'){ clearDraft(); render(); toast('작성 중이던 내용을 지웠어요'); }
   else if(a==='unkNum'){ S.unk=S.unk||{}; S.unk[b.dataset.f]=!S.unk[b.dataset.f]; const y=window.scrollY; render(); window.scrollTo(0,y); }
@@ -3614,7 +3638,7 @@ function pitchLive(){ const r=findReq(S.akId), d=S.pdraft[String(S.akId)]; if(!r
 document.addEventListener('change', e=>{ if(e.target.classList&&e.target.classList.contains('pfimg')&&e.target.files[0]){ const pa=activePartner(), i=+e.target.dataset.i; if(!pa||!pa.portfolio[i]) return; loadImageFile(e.target.files[0],900,'image/jpeg',.82,(err,url)=>{ if(err){ toast(err); return; } pa.portfolio[i].img=url; const y=window.scrollY; render(); window.scrollTo(0,y); toast('사진을 올렸어요'); }); e.target.value=''; return; }
   if(e.target.dataset && e.target.dataset.pfi!=null && e.target.tagName==='SELECT'){ const pa=activePartner(); if(pa&&S.partner.role==='대표'&&pa.portfolio[+e.target.dataset.pfi]) pa.portfolio[+e.target.dataset.pfi].k=e.target.value; return; }
   if(e.target.dataset && e.target.dataset.pck!=null){ const d=S.pdraft[String(S.akId)]; if(d){ d.items[+e.target.dataset.pck].on=e.target.checked; const y=window.scrollY; render(); window.scrollTo(0,y); } return; } if(e.target.dataset && e.target.dataset.pd){ const d=S.pdraft[String(S.akId)]; if(d) d[e.target.dataset.pd]=e.target.value; } });
-document.addEventListener('input', e=>{ if(e.target.id==='addr2'){ S.addr2=e.target.value.slice(0,40); return; } if(e.target.id==='sgq'){ S.q=e.target.value; const h=document.getElementById('sgHits'); if(h) h.innerHTML=searchHits(S.q); return; }
+document.addEventListener('input', e=>{ if(e.target.dataset&&e.target.dataset.pc&&S.pc){ pcSetPath(S.pc, e.target.dataset.pc, e.target.value); pcSave(); if(e.target.dataset.re){ const y=window.scrollY; render(); window.scrollTo(0,y); } return; } if(e.target.id==='addr2'){ S.addr2=e.target.value.slice(0,40); return; } if(e.target.id==='sgq'){ S.q=e.target.value; const h=document.getElementById('sgHits'); if(h) h.innerHTML=searchHits(S.q); return; }
   if(e.target.dataset && (e.target.dataset.pf||e.target.dataset.pfi!=null) && e.target.tagName!=='SELECT'){ const pa=activePartner(); if(pa&&S.partner.role==='대표'){ const x=e.target.dataset; let v=e.target.value; if(x.pf==='since'||x.pff==='y') v=v.replace(/\D/g,'').slice(0,4); if(x.pf==='name'&&v.trim().length<2) return; if(x.pf) pa[x.pf]=v; else if(pa.portfolio[+x.pfi]) pa.portfolio[+x.pfi][x.pff]=v; saveDemo(); if(SY.on) syQueue(); } return; }
   if(e.target.id==='addr'){ S.addrTyping=e.target.value; if(S.addrCodes&&e.target.value.trim()!==S.addrText){ S.addrCodes=null; S.bldg=null; S.bldgSt=null; } if(S.addrNeed&&e.target.value.trim().length>=4) S.addrNeed=false; const h=document.getElementById('addrdirty'); if(h) h.style.display=(S.addr&&e.target.value.trim()!==S.addrText)?'':'none'; return; }
   if(e.target.dataset && (e.target.dataset.pia!=null||e.target.dataset.pen!=null||e.target.dataset.pea!=null)){ const d=S.pdraft[String(S.akId)]; if(d){ const x=e.target.dataset; if(x.pia!=null) d.items[+x.pia].amt=e.target.value; if(x.pen!=null) d.extra[+x.pen].n=e.target.value; if(x.pea!=null) d.extra[+x.pea].amt=e.target.value; pitchLive(); } return; }
@@ -3639,7 +3663,7 @@ document.addEventListener('change', e=>{ const d=e.target.dataset||{}; if(d.rq &
   if(d.cfgcoin!==undefined){ const nc=(S.cfg.coin||CFG_DEF.coin).slice(); nc[+d.cfgcoin]=Number(e.target.value); if(!nc.every((v,i)=>Number.isFinite(v)&&v>0&&(i===0||v>nc[i-1]))){ toast('경계값은 0보다 크고 앞 칸보다 커야 해요'); const y=window.scrollY; render(); window.scrollTo(0,y); return; } S.cfg.coin=nc; saveCfg(); const y=window.scrollY; render(); window.scrollTo(0,y); toast('코인 차감 기준을 바꿨어요 · 새 요청부터 적용'); return; }
   if(d.cfgmult){ S.cfg.mult[d.cfgmult]=Math.round(numIn(e.target.value,-50,100,0)); S.cfg.multVer=S.cfg.multVer||{}; S.cfg.multVer[d.cfgmult]=(S.cfg.multVer[d.cfgmult]||0)+1; saveCfg(); toast(TYPES[d.cfgmult].name+' 단가 '+(e.target.value>0?'+':'')+e.target.value+'%'); return; }
   if(d.cfghero){ S.cfg.hero[d.cfghero]={p:e.target.value}; saveCfg(); toast('탭 설명을 저장했어요'); return; }
-  if(e.target.dataset && e.target.dataset.js){ S.js[e.target.dataset.js]=e.target.value; return; } if(e.target.id==='ph' && e.target.files.length){ addPhotos(e.target.files); e.target.value=''; return; }
+  if(e.target.dataset && e.target.dataset.js){ S.js[e.target.dataset.js]=e.target.value; return; } if(e.target.id==='ph' && e.target.files.length){ addPhotos(e.target.files); e.target.value=''; return; } if(e.target.dataset&&e.target.dataset.pctag&&e.target.files&&e.target.files.length){ pcPhotoAdd(e.target.files, e.target.dataset.pctag); e.target.value=''; return; }
   if(e.target.id==='plogo' && e.target.files[0]){ const pid=e.target.dataset.id; loadImageFile(e.target.files[0],SY.on?220:300,SY.on?'image/webp':'image/png',SY.on?.88:1,(err,url)=>{ if(err){ toast(err); return; } const p=DB.partners.find(x=>x.id===pid); if(!p) return; if(SY.on&&String(url).length>120000){ toast('로고 파일이 너무 커요 · 더 단순한 이미지로 올려주세요'); return; } p.logo=url; toast(SY.on?'로고를 올렸어요 · 다른 기기에도 곧 보여요':(savePLogos()?'로고를 올렸어요':'저장 공간이 부족해요')); render(); }); e.target.value=''; return; }
   if(e.target.id==='adimg' && e.target.files[0]){ loadImageFile(e.target.files[0],700,'image/webp',.85,(err,url)=>{ if(err){ toast(err); return; } S.cfg.ad.img=url; toast(saveCfg()?'모델 이미지를 넣었어요':'이미지가 너무 커서 저장은 안 됐어요'); render(); }); e.target.value=''; return; } if(e.target.id==='lg' && e.target.files.length){ addLogoFiles([...e.target.files]); return; } if(e.target.id==='ph'){ const n=e.target.files.length; document.getElementById('phn').textContent = n? `사진 ${n}장 선택됨`:'사진이 있으면 제안이 더 정확해져요'; } });
 S.cfg = loadCfg(); loadDemo(); ensureDemoPartners(); loadPLogos(); try{ S.unitPy=localStorage.getItem('kon_unit')==='p'; }catch(_){}
@@ -3658,7 +3682,7 @@ if(location.hash==='#admin'){ S.view='admin'; }
 document.addEventListener('dragover',e=>{ if(e.target.closest&&e.target.closest('.lg-up')){ e.preventDefault(); } });
 document.addEventListener('drop',e=>{ if(e.target.closest&&e.target.closest('.lg-up')){ e.preventDefault(); addLogoFiles([...e.dataTransfer.files]); } });
 window.addEventListener('popstate',e=>{ S.palOpen=false; const st=e.state; if(st&&st.kon===2){ NAVI=Math.max(NAVI, st.i); applyRoute(st.r); } else applyRoute({view:'home'}); if(S._staleFlow){ S._staleFlow=false; pushRoute(true); toast('이전 요청서는 새 요청을 시작하면서 닫혔어요'); } render(); window.scrollTo(0,0); });
-(function initRoute(){ syncThemeColor(); seedProps(); const st=history.state; const dr=loadDraft(); if(dr&&st&&st.kon===2&&st.r&&['form','choose','result','gate'].includes(st.r.view)&&+st.r.ep===+dr.ep){ restoreDraft(dr); NAVI=st.i||0; applyRoute(st.r); pushRoute(true); return; } const SAFE=['home','bldg','self','browse','join','arch','office','archLogin','archList','archPitch','archDash','archBuy','archSet','admin','refund','pitches','find'];
+(function initRoute(){ syncThemeColor(); seedProps(); const st=history.state; const dr=loadDraft(); if(dr&&st&&st.kon===2&&st.r&&['form','choose','result','gate'].includes(st.r.view)&&+st.r.ep===+dr.ep){ restoreDraft(dr); NAVI=st.i||0; applyRoute(st.r); pushRoute(true); return; } const SAFE=['home','bldg','self','browse','join','arch','office','archLogin','archList','archPitch','archDash','archBuy','archSet','admin','refund','pitches','find','pre'];
   try{ S.custView=sessionStorage.getItem('kon_cv')==='1'; }catch(e){}
   if(st&&st.kon===2&&st.r&&SAFE.includes(st.r.view)){ NAVI=st.i||0; applyRoute(st.r); }
   else { try{ const rr=JSON.parse(sessionStorage.getItem('kon_rt')||'null'); if(rr&&SAFE.includes(rr.view)) applyRoute(rr); }catch(e){} }
@@ -3668,6 +3692,176 @@ window.addEventListener('popstate',e=>{ S.palOpen=false; const st=e.state; if(st
   pushRoute(true); })();
 /* 카카오 로그인(실제): 서버에 키가 등록돼 있을 때만 켜짐. 없으면 기존 화면 그대로 */
 function kakaoGo(intent){ try{ saveDraft(); sessionStorage.setItem('kon_kk_intent', intent); sessionStorage.setItem('kon_kk_view', S.view||''); }catch(e){} location.href='/api/kakao/start'; }
+/* ===== 용도변경 사전검토 (v108) — 입력 5단계 → 사전검토 리포트 → 건축사 검토·견적 요청 ===== */
+const PC_ST=[['ok','확인됨'],['no','설치 안 됨'],['plan','설치 예정'],['na','해당 없음'],['unk','모름']];
+const PC_FIRE=[
+  ['spr','스프링클러','용도·면적·층수에 따라 설치 대상이 달라질 수 있어요','소방시설 완공검사증명서, 소방 도면'],
+  ['det','자동화재탐지설비','감지기·수신기가 바뀌는 용도에 맞는지 확인이 필요해요','소방시설 완공검사증명서, 최근 점검표'],
+  ['alm','비상경보설비','비상벨·방송 설비가 있는지에 따라 추가 공사가 생길 수 있어요','소방 도면, 현장 사진'],
+  ['hyd','옥내소화전','층·면적에 따라 필요 여부가 달라질 수 있어요','소방 도면, 소화전함 사진'],
+  ['lit','비상조명·유도등','피난 경로 표시가 바뀌는 평면과 맞아야 해요','현장 사진'],
+  ['smk','제연·배연설비','창이 없거나 지하·고층인 공간은 배연 기준을 확인해야 해요','설비 도면, 창호 사진'],
+  ['door','방화문·방화구획','구획을 건드리는 공사가 있으면 기준 확인이 필요해요','평면도, 방화문 사진'],
+  ['shut','방화셔터','셔터가 있는 공간은 평면 변경에 제약이 있을 수 있어요','평면도, 셔터 위치 사진'],
+  ['stair','직통계단 수와 위치','용도에 따라 필요한 계단 수와 거리가 달라질 수 있어요','평면도(계단 위치 표시)'],
+  ['route','피난층까지의 경로·출구','이용자가 밖으로 나가는 경로를 확인해야 해요','평면도, 출입구 사진'],
+  ['block','복도·통로에 장애물 없음','적치물이 있으면 점검에서 지적될 수 있어요','복도·통로 사진'],
+  ['fin','실내 마감재·방염 확인 자료','용도에 따라 불연·방염 자재 기준이 적용될 수 있어요','자재 시험성적서, 방염 필증'],
+  ['multi','다중이용업소 해당 여부·소방 증명서','업종에 따라 영업 전 소방 완비증명이 필요할 수 있어요','안전시설 등 완비증명서'],
+  ['insp','최근 소방점검 결과·지적사항','지적사항이 남아 있으면 먼저 조치가 필요할 수 있어요','소방시설 자체점검 결과보고서']];
+const PC_ACC=[
+  ['path','주차장에서 주출입구까지 이동 경로','휠체어로 이동할 수 있는 경로인지 확인이 필요해요','배치도, 경로 사진'],
+  ['park','장애인전용주차구역','용도·주차 대수에 따라 설치 대상이 달라질 수 있어요','주차장 도면·사진'],
+  ['step','주출입구 단차 없음(턱 제거)','출입구 턱이 있으면 경사로 등 조치가 필요할 수 있어요','출입구 사진'],
+  ['ramp','경사로','기울기와 폭이 기준에 맞는지 확인이 필요해요','경사로 사진(가능하면 길이·높이)'],
+  ['door','출입문 통과 폭(휠체어 접근)','문 폭과 문턱에 따라 교체가 필요할 수 있어요','출입문 사진(가능하면 폭)'],
+  ['hall','복도·내부 이동 경로','복도 폭과 단차를 확인해야 해요','평면도, 복도 사진'],
+  ['lift','승강기·해당 층까지의 접근','2층 이상이면 승강기 유무가 중요해요','승강기 사진, 층별 안내'],
+  ['wc','장애인 이용 가능 화장실','용도·면적에 따라 설치 대상이 달라질 수 있어요','화장실 사진, 평면도'],
+  ['sign','안내표지·점자블록','출입구 주변 안내시설을 확인해야 해요','출입구 주변 사진'],
+  ['desk','안내데스크·주요 공간 접근','접수대와 주요 공간에 접근할 수 있는지 확인해요','내부 사진'],
+  ['doc','관련 도면·사진 보유','자료가 있으면 건축사가 더 빨리 판단할 수 있어요','평면도, 현장 사진']];
+const PC_ACC_PHOTO=['ramp','step','door','wc'];
+const PC_TASKS=['사전 상담','현장 확인','용도변경 사전검토','용도변경 설계·인허가','소방·피난 관련 추가 검토','장애인 편의시설 관련 추가 검토','기타'];
+const PC_SRC={pub:'공공데이터 조회', self:'건축주 직접 입력', att:'첨부자료', arch:'건축사 확인', none:'미확인'};
+/* 건축법 시행령 제14조 시설군 (번호가 작을수록 상위군). 제2종 근린생활시설 중 다중생활시설은 영업시설군이라 따로 확인 필요 */
+const PC_GROUP={'자동차 관련 시설':1,'운수시설':2,'창고시설':2,'공장':2,'위험물 저장 및 처리 시설':2,'자원순환 관련 시설':2,'묘지 관련 시설':2,'장례시설':2,'방송통신시설':3,'발전시설':3,'문화 및 집회시설':4,'종교시설':4,'위락시설':4,'관광 휴게시설':4,'판매시설':5,'운동시설':5,'숙박시설':5,'의료시설':6,'교육연구시설':6,'노유자시설':6,'수련시설':6,'야영장 시설':6,'제1종 근린생활시설':7,'제2종 근린생활시설':7,'단독주택':8,'공동주택':8,'업무시설':8,'교정시설':8,'국방·군사시설':8,'동물 및 식물 관련 시설':9};
+const PC_GNAME=['','자동차 관련 시설군','산업 등 시설군','전기통신시설군','문화집회시설군','영업시설군','교육 및 복지시설군','근린생활시설군','주거업무시설군','그 밖의 시설군'];
+const PC_BUSY=['제2종 근린생활시설','문화 및 집회시설','위락시설','숙박시설','의료시설','교육연구시설','노유자시설','판매시설','운동시설','종교시설'];
+
+function pcNew(){ return {step:1, addr:null, dong:'', fl:'', ho:'', cur:'', curBig:'', curSrc:'none', diff:'', big:'', sub:'', area:'', areaSrc:'none', plus:'', viol:'', q:{}, fire:{}, acc:{}, etc:{}, tasks:['용도변경 사전검토'], when:'', ptags:[], more:{}, saved:''}; }
+function pcSave(){ const P=S.pc; if(!P) return; P.saved=nowStr(); try{ localStorage.setItem('kon_pre', JSON.stringify(P)); }catch(e){} const el=document.getElementById('pcsv'); if(el) el.textContent='자동 저장됨 '+String(P.saved).slice(-5); }
+function pcStart(fresh){ let P=null; if(!fresh){ try{ P=JSON.parse(localStorage.getItem('kon_pre')||'null'); }catch(e){} } const resumed=!!(P&&P.step); if(!resumed) P=pcNew();
+  startNew('precheck'); S.type='precheck'; S.cat='permit'; S.pc=P; P.ptags=[]; if(P.addr&&P.addr.st==='loading') P.addr.st='err';
+  go('pre',{type:'precheck', cat:'permit'}); if(resumed) toast('작성하던 사전검토를 이어서 보여드려요 · 사진은 다시 올려주세요'); }
+function pcGuessBig(txt){ const t=String(txt||'').replace(/\s/g,''); if(!t) return ''; const hit=USE_LAW.find(u=>t.includes(u.replace(/\s/g,''))); if(hit) return hit;
+  const M=[['근린생활','제2종 근린생활시설'],['소매점','제1종 근린생활시설'],['의원','제1종 근린생활시설'],['사무소','제2종 근린생활시설'],['학원','제2종 근린생활시설'],['음식점','제2종 근린생활시설'],['주택','단독주택'],['아파트','공동주택'],['오피스텔','업무시설'],['사무실','업무시설'],['창고','창고시설'],['공장','공장']]; const m=M.find(x=>t.includes(x[0])); return m?m[1]:''; }
+function pcFloors(){ const P=S.pc, d=P&&P.addr&&P.addr.data; return d&&Array.isArray(d.floors)?groupFloors(d.floors):[]; }
+function onPostcodePc(d){ const P=S.pc; if(!P) return; const jibun=d.jibunAddress||d.autoJibunAddress||'', road=d.roadAddress||d.address||''; const m=jibun.match(/(\d+)(?:-(\d+))?\s*$/);
+  const A=P.addr={text:(jibun||road).replace(/^서울특별시/,'서울'), road, codes:{sigunguCd:String(d.sigunguCode||''), bjdongCd:String(d.bcode||'').substring(5), platGbCd:/\s산\s?\d/.test(jibun)?'1':'0', bun:(m?m[1]:'0').padStart(4,'0'), ji:(m&&m[2]?m[2]:'0').padStart(4,'0')}, st:'loading', data:null};
+  P.fl=''; if(P.curSrc==='pub'){ P.cur=''; P.curBig=''; P.curSrc='none'; } if(P.areaSrc==='pub'){ P.area=''; P.areaSrc='none'; } render(); pcFetch(A); }
+async function pcFetch(A){ const P=S.pc; if(!P||!A||!A.codes) return; if(!A.codes.sigunguCd||!A.codes.bjdongCd||!+A.codes.bun){ A.st='err'; A.err='지번이 없는 주소예요'; render(); return; }
+  if(!bldgOk()){ A.st='off'; pcSave(); render(); return; } A.st='loading'; render(); const r=await lookupBldg(A.codes); if(!S.pc||S.pc.addr!==A) return; if(r.ok){ A.data=r.data; A.st='ok'; } else { A.st='err'; A.err=r.err; } pcSave(); if(S.view==='pre') render(); }
+function pcPickFloor(nm){ const P=S.pc, g=pcFloors().find(x=>x.nm===nm); P.fl=nm; if(g){ const it=g.items[0]; P.cur=g.items.map(x=>x.purps).join(', ').slice(0,80); P.curSrc='pub'; P.curBig=pcGuessBig(it&&it.purps)||P.curBig; P.area=String(g.area); P.areaSrc='pub'; } }
+function pcSt(v){ const m=PC_ST.find(x=>x[0]===v); return m?m[1]:'미입력'; }
+/* 리포트 상태: 확인된 정보 / 추가 자료 필요 / 전문가 확인 필요 / 해당 없음 */
+function pcRep(a){ const s=a&&a.s; return s==='ok'?['ok','확인된 정보','check']:s==='na'?['na','해당 없음','x']:(s==='no'||s==='plan')?['pro','전문가 확인 필요','alert']:['doc','추가 자료 필요','doc']; }
+function pcProc(P){ const a=PC_GROUP[P.curBig], b=PC_GROUP[P.big]; if(!P.big) return {t:'희망 용도를 고르면 절차를 안내해 드려요', k:'doc'}; if(!a||!b) return {t:'기존 용도 분류를 확인해야 절차를 알 수 있어요', k:'doc'};
+  const base=`${PC_GNAME[a]} → ${PC_GNAME[b]}`; if(P.curBig===P.big) return {t:`같은 용도 분류 안의 변경으로 보여요 (${PC_GNAME[a]}) · 세부 용도에 따라 건축물대장 기재내용 변경이 필요할 수 있어요`, k:'pro'};
+  return b<a?{t:`상위 시설군으로의 변경이라 <b>허가</b> 대상으로 보여요 (${base})`, k:'pro'}:b>a?{t:`하위 시설군으로의 변경이라 <b>신고</b> 대상으로 보여요 (${base})`, k:'pro'}:{t:`같은 시설군 안의 변경이라 <b>건축물대장 기재내용 변경</b> 대상으로 보여요 (${PC_GNAME[a]})`, k:'pro'}; }
+function pcOrder(L, first){ return first.map(id=>L.find(x=>x[0]===id)).filter(Boolean).concat(L.filter(x=>!first.includes(x[0]))); }
+function pcFireList(P){ const busy=PC_BUSY.includes(P.big); return {L:pcOrder(PC_FIRE, busy?['multi','fin','stair','spr','det']:['det','lit','stair','route']), n:busy?5:4}; }
+function pcAccList(P){ return {L:pcOrder(PC_ACC, ['step','ramp','door','lift','wc']), n:5}; }
+function pcUnknown(P){ const U=[]; if(!P.addr||P.addr.st!=='ok') U.push('건축물대장 자동 조회'); if(!P.fl) U.push('변경할 층'); if(!P.cur) U.push('건축물대장상 기존 용도'); if(!P.big) U.push('희망 용도'); if(!(+P.area>0)) U.push('변경 면적'); if(!P.viol||P.viol==='모름') U.push('위반건축물 표기 여부'); if(!P.diff||P.diff==='모름') U.push('실제 사용 용도와 대장 용도 일치 여부');
+  if(!P.q.sewer||P.q.sewer==='모름') U.push('하수도 연결 방식'); if(!P.etc.consent||P.etc.consent==='모름') U.push('소유자·임대인 동의');
+  PC_FIRE.forEach(x=>{ const a=P.fire[x[0]]; if(!a||!a.s||a.s==='unk') U.push('소방: '+x[1]); }); PC_ACC.forEach(x=>{ const a=P.acc[x[0]]; if(!a||!a.s||a.s==='unk') U.push('편의시설: '+x[1]); }); return U; }
+function pcExport(){ const P=S.pc, c=o=>JSON.parse(JSON.stringify(o||{})); return {v:1, addr:P.addr?P.addr.text:'', road:P.addr?P.addr.road:'', pub:!!(P.addr&&P.addr.st==='ok'), dong:P.dong, fl:P.fl, ho:P.ho, cur:P.cur, curBig:P.curBig, curSrc:P.curSrc, diff:P.diff, big:P.big, sub:P.sub, area:P.area, areaSrc:P.areaSrc, plus:P.plus, viol:P.viol, q:c(P.q), fire:c(P.fire), acc:c(P.acc), etc:c(P.etc), tasks:(P.tasks||[]).slice(), when:P.when||'', ptags:(P.ptags||[]).slice(0,10), proc:pcProc(P).t.replace(/<[^>]+>/g,''), unk:pcUnknown(P)}; }
+function pcConds(){ const P=S.pc, a=+P.area>0?(+P.area).toLocaleString()+'㎡':'미입력'; return [['변경 대상',[P.dong,P.fl,P.ho].filter(Boolean).join(' ')||'미입력',!P.fl],['기존 용도',P.cur||P.curBig||'확인 필요',!P.cur],['희망 용도',[P.big,P.sub].filter(Boolean).join(' · ')||'미입력',!P.big],['변경 면적',a+(+P.plus>0?' (+합산 '+(+P.plus).toLocaleString()+'㎡)':''),!(+P.area>0)],['요청 업무',(P.tasks||[]).join(', ')||'미선택',false],['미확인 항목',pcUnknown(P).length+'건',false]]; }
+
+/* ---------- 입력 화면 ---------- */
+function pcSeg(key, opts, cur, cols){ return `<div class="seg" style="grid-template-columns:repeat(${cols||opts.length},minmax(0,1fr))">${opts.map(o=>`<button class="opt" data-act="pcSet" data-k="${key}" data-v="${esc(o)}" aria-pressed="${cur===o}">${esc(o)}</button>`).join('')}</div>`; }
+function pcSrcTag(s){ return `<span class="pc-src ${s}">${PC_SRC[s]||PC_SRC.none}</span>`; }
+function pcItem(grp, x, P){ const a=(P[grp]||{})[x[0]]||{}, id=grp+'_'+x[0], ph=grp==='fire'||PC_ACC_PHOTO.includes(x[0]), tag=(grp==='fire'?'소방: ':'편의시설: ')+x[1], n=(P.ptags||[]).filter(t=>t===tag).length;
+  return `<div class="pc-it"><b>${esc(x[1])}</b><div class="pc-5" role="group" aria-label="${esc(x[1])}">${PC_ST.map(s=>`<button data-act="pcSt" data-g="${grp}" data-i="${x[0]}" data-v="${s[0]}" aria-pressed="${a.s===s[0]}">${s[1]}</button>`).join('')}</div>
+    ${a.s==='ok'?`<input class="inp sm" data-pc="${grp}.${x[0]}.loc" value="${esc(a.loc||'')}" placeholder="위치·수량${grp==='acc'?'·이용 가능 층 (치수는 몰라도 돼요)':''} (선택)" maxlength="80" aria-label="${esc(x[1])} 위치">${ph?`<label class="lnk pc-ph" for="pcph_${id}">${ic('camera',15)} 사진·서류 첨부${n?' ('+n+'장)':''}</label><input id="pcph_${id}" type="file" accept="image/*" multiple hidden data-pctag="${esc(tag)}">`:''}`:''}
+    ${a.s==='plan'?`<input class="inp sm" data-pc="${grp}.${x[0]}.plan" value="${esc(a.plan||'')}" placeholder="공사 계획 (예: 인테리어 때 함께 설치)" maxlength="80" aria-label="${esc(x[1])} 공사 계획">`:''}
+    ${a.s==='unk'?`<p class="pc-tip">${ic('doc',14)} 준비하면 좋은 자료: ${esc(x[3])}</p>`:''}</div>`; }
+function pcList(grp, o, P){ const open=!!P.more[grp], n=o.n, done=o.L.filter(x=>(P[grp][x[0]]||{}).s).length;
+  return o.L.slice(0,n).map(x=>pcItem(grp,x,P)).join('')+(open?o.L.slice(n).map(x=>pcItem(grp,x,P)).join(''):'')+`<button class="btn line sm" data-act="pcMore" data-g="${grp}" style="margin-top:10px">${open?'상세 항목 접기':'상세 항목 '+(o.L.length-n)+'개 더 보기'} · 입력 ${done}/${o.L.length}</button>`; }
+function pcPhotos(P){ const L=S.photos||[]; return `<div class="phg">${L.map((u,i)=>{ const su=safeImg(u); return su?`<span class="pht"><img src="${esc(su)}" alt="첨부 ${i+1}"><button data-act="pcPhDel" data-i="${i}" aria-label="첨부 ${i+1} 삭제">×</button></span>`:''; }).join('')}</div>
+  ${L.length?`<ul class="pc-tags">${L.map((u,i)=>`<li>첨부 ${i+1}: ${esc((P.ptags||[])[i]||'건축물대장·도면·현장 사진')}</li>`).join('')}</ul>`:''}
+  ${L.length<10?`<label class="btn line sm" for="pcph_all" style="cursor:pointer;margin-top:8px">${ic('up',18)} 건축물대장·도면·사진 올리기 <small style="font-weight:500;color:var(--muted)">${L.length}/10</small></label><input id="pcph_all" type="file" accept="image/*" multiple hidden data-pctag="건축물대장·도면·현장 사진">`:''}`; }
+function pcStep1(P){ const A=P.addr, F=pcFloors();
+  return `<section class="sec"><h3>${hic('pin')}건물</h3>
+    <div class="row2" style="display:flex;gap:8px"><input class="inp" id="pcaddr" value="${esc(A?A.text:'')}" placeholder="주소 검색" readonly data-act="pcAddr" style="flex:1"><button class="btn sm" data-act="pcAddr" style="width:auto;flex:none;padding:0 16px">검색</button></div>
+    ${A?(A.st==='loading'?`<div class="note"><span>${ic('doc',16)} 건축물대장을 불러오는 중이에요…</span></div>`:A.st==='ok'?`<div class="note ok"><span>${ic('check',16,2.5)} <b>${esc(A.data.bldNm||'건축물대장')}</b> 조회됨 ${pcSrcTag('pub')}<br><small>${esc(A.data.mainPurps||'')} · 연면적 ${(+A.data.totArea||0).toLocaleString()}㎡ · 지상 ${esc(A.data.grndFlrCnt||'-')}층</small></span></div>`:`<div class="note warn"><span>${ic('alert',16)} 자동 조회를 못 했어요${A.err?' ('+esc(A.err)+')':''} · 아래 항목을 직접 입력해 주세요 <button class="lnk" data-act="pcRetry">다시 조회</button></span></div>`):''}
+    <div class="f"><label class="lbl" for="pcdong">동 <small>여러 동이면 입력</small></label><input id="pcdong" class="inp" data-pc="dong" value="${esc(P.dong)}" placeholder="예: A동 (없으면 비워두세요)" maxlength="20"></div>
+    <div class="f"><span class="lbl">변경할 층 ${P.fl&&F.some(g=>g.nm===P.fl)?pcSrcTag('pub'):P.fl?pcSrcTag('self'):''}</span>${F.length?`<div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${F.slice(0,18).map(g=>`<button class="opt" data-act="pcFloor" data-v="${esc(g.nm)}" aria-pressed="${P.fl===g.nm}">${esc(g.nm)}<small>${esc((g.items[0]||{}).purps||'').slice(0,10)} · ${g.area}㎡</small></button>`).join('')}</div>`:`<input class="inp" data-pc="fl" data-src="fl" value="${esc(P.fl)}" placeholder="예: 2층" maxlength="20" aria-label="변경할 층">`}</div>
+    <div class="f"><label class="lbl" for="pcho">호실 <small>집합건축물(구분 소유)이면 입력</small></label><input id="pcho" class="inp" data-pc="ho" value="${esc(P.ho)}" placeholder="예: 201호 (없으면 비워두세요)" maxlength="30"></div></section>
+  <section class="sec"><h3>${hic('usage')}용도와 면적</h3>
+    <div class="f"><label class="lbl" for="pccur">건축물대장상 기존 용도 ${pcSrcTag(P.cur?P.curSrc:'none')}</label><input id="pccur" class="inp" data-pc="cur" data-src="cur" value="${esc(P.cur)}" placeholder="${A&&A.st==='ok'?'층을 고르면 자동으로 들어가요':'확인 필요 · 아는 대로 입력'}" maxlength="80"></div>
+    <div class="f"><label class="lbl" for="pccb">기존 용도 분류</label><select id="pccb" class="inp" data-pc="curBig"><option value="">확인 필요</option>${USE_LAW.map(u=>`<option${P.curBig===u?' selected':''}>${u}</option>`).join('')}</select></div>
+    <div class="f"><span class="lbl">실제 쓰는 용도가 대장과 다른가요?</span>${pcSeg('diff',['같아요','달라요','모름'],P.diff)}</div>
+    <div class="f"><label class="lbl" for="pcbig">희망 용도</label><select id="pcbig" class="inp" data-pc="big" data-re="1"><option value="">선택해 주세요</option>${USE_LAW.map(u=>`<option${P.big===u?' selected':''}>${u}</option>`).join('')}</select>
+      <input class="inp" style="margin-top:8px" data-pc="sub" value="${esc(P.sub)}" placeholder="세부 용도 (예: 의원, 학원, 일반음식점)" maxlength="40" aria-label="세부 용도"></div>
+    <div class="f"><label class="lbl" for="pcarea">변경할 면적 ${pcSrcTag(+P.area>0?P.areaSrc:'none')}</label><div class="numw"><input id="pcarea" class="inp" inputmode="decimal" data-pc="area" data-src="area" value="${esc(P.area)}" placeholder="모르면 비워두세요"><span class="u">㎡</span></div></div>
+    <div class="f"><label class="lbl" for="pcplus">추가 합산 면적 <small>같은 소유자·임차인이 같은 세부 용도로 함께 쓰는 다른 공간</small></label><div class="numw"><input id="pcplus" class="inp" inputmode="decimal" data-pc="plus" value="${esc(P.plus)}" placeholder="없으면 비워두세요"><span class="u">㎡</span></div></div>
+    <div class="f"><span class="lbl">건축물대장에 위반건축물 표기가 있나요?</span>${pcSeg('viol',['표기 없음','표기 있음','모름'],P.viol)}</div></section>
+  <section class="sec"><h3>${hic('camera')}첨부 <small style="font-weight:500;color:var(--muted)">선택</small></h3>${pcPhotos(P)}</section>`; }
+function pcStep2(P){ const b=P.big||'', Q=P.q, sleep=/의료|숙박|노유자|근린생활|수련/.test(b), med=/의료|제1종/.test(b), cook=/교육|노유자|근린생활|숙박|의료|수련|판매|문화/.test(b);
+  return `<section class="sec"><h3>${hic('list')}${b?esc(b)+' 추가 질문':'용도별 추가 질문'}</h3>
+    ${sleep?`<div class="f"><span class="lbl">입원실·숙박·취침 공간을 둘 예정인가요?</span>${pcSeg('q.sleep',['있음','없음','모름'],Q.sleep)}</div>`:''}
+    ${med?`<div class="f"><span class="lbl">투석실 등 특수 공간을 둘 예정인가요?</span>${pcSeg('q.special',['있음','없음','모름'],Q.special)}</div>`:''}
+    ${cook?`<div class="f"><span class="lbl">조리 주방이나 급식시설이 있나요?</span>${pcSeg('q.cook',['있음','없음','모름'],Q.cook)}</div>`:''}
+    <div class="f"><span class="lbl">같은 용도로 다른 층·호실도 쓰나요?</span>${pcSeg('q.other',['있음','없음','모름'],Q.other)}</div>
+    <div class="f"><span class="lbl">하수도 연결 방식</span>${pcSeg('q.sewer',['공공하수도 직결','정화조','모름'],Q.sewer)}</div>
+    <button class="btn line sm" data-act="pcMore" data-g="q">${P.more.q?'상세 질문 접기':'상세 질문 더 보기 (인원·운영 시간)'}</button>
+    ${P.more.q?`<div class="f" style="margin-top:12px"><label class="lbl" for="pcppl">예상 이용자·수용 인원</label><input id="pcppl" class="inp" data-pc="q.people" value="${esc(Q.people||'')}" placeholder="예: 동시 30명 (모르면 비워두세요)" maxlength="40"></div>
+      <div class="f"><label class="lbl" for="pchr">운영 시간</label><input id="pchr" class="inp" data-pc="q.hours" value="${esc(Q.hours||'')}" placeholder="예: 평일 9~22시" maxlength="40"></div>`:''}</section>`; }
+function pcStep3(P){ return `<section class="sec"><h3>${hic('shield')}소방·피난 시설</h3><p class="pc-lead">아는 만큼만 골라주세요. 적용 대상인지는 건축사가 판단해요.</p>${pcList('fire',pcFireList(P),P)}</section>`; }
+function pcStep4(P){ return `<section class="sec"><h3>${hic('users')}장애인 편의시설</h3><p class="pc-lead">건물 입구부터 변경할 공간까지의 상태를 골라주세요.</p>${pcList('acc',pcAccList(P),P)}</section>`; }
+function pcStep5(P){ const E=P.etc; return `<section class="sec"><h3>${hic('list')}그 밖의 확인</h3>
+    <div class="f"><label class="lbl" for="pcpk">주차장 위치·현재 주차 가능 대수</label><input id="pcpk" class="inp" data-pc="etc.park" value="${esc(E.park||'')}" placeholder="예: 지하 1층 8대 (모르면 비워두세요)" maxlength="60"></div>
+    <div class="f"><span class="lbl">구조 변경이나 무거운 장비·집기 설치 계획</span>${pcSeg('etc.heavy',['있음','없음','모름'],E.heavy)}</div>
+    <div class="f"><span class="lbl">외벽·창호·간판 변경 계획</span>${pcSeg('etc.ext',['있음','없음','모름'],E.ext)}</div>
+    <div class="f"><span class="lbl">소유자 또는 임대인 동의</span>${pcSeg('etc.consent',['받았음','아직','모름'],E.consent)}</div>
+    <div class="f"><label class="lbl" for="pcwt">배수·급수 특이사항</label><input id="pcwt" class="inp" data-pc="etc.water" value="${esc(E.water||'')}" placeholder="없으면 비워두세요" maxlength="80"></div>
+    <div class="f"><label class="lbl" for="pcask">가장 궁금한 점</label><textarea id="pcask" class="inp" data-pc="etc.ask" maxlength="300" placeholder="건축사에게 묻고 싶은 것 (연락처는 적지 마세요)">${esc(E.ask||'')}</textarea></div></section>`; }
+const PC_STEPS=['건물·용도','추가 질문','소방·피난','편의시설','기타'];
+function vPre(){ if(!S.pc){ try{ const j=JSON.parse(localStorage.getItem('kon_pre')||'null'); if(j&&j.step){ j.ptags=[]; j.more=j.more||{}; S.pc=j; S.type='precheck'; S.cat='permit'; } }catch(e){} } const P=S.pc; if(!P){ return header({title:'용도변경 사전검토'})+`<main class="wrap view"><section class="sec"><p class="help">작성 중인 사전검토가 없어요.</p><button class="btn" data-act="pcNewGo">사전검토 시작하기</button></section></main>`; }
+  if(P.step==='r') return vPreReport(P);
+  const st=Math.max(1,Math.min(5,+P.step||1)), body=[pcStep1,pcStep2,pcStep3,pcStep4,pcStep5][st-1](P);
+  return header({title:'용도변경 사전검토'})+`<main class="wrap view" style="padding-bottom:110px">
+    <div class="pc-prog" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${st}" aria-label="입력 진행"><div class="pc-bar"><i style="width:${st*20}%"></i></div><div class="pc-pl"><b>${st} / 5 · ${PC_STEPS[st-1]}</b><small id="pcsv">${P.saved?'자동 저장됨 '+esc(String(P.saved).slice(-5)):'입력하면 자동 저장돼요'}</small></div></div>
+    ${body}</main>
+  <div class="sbar"><div class="in wrap" style="display:flex;gap:8px">${st>1?`<button class="btn line" data-act="pcGo" data-v="${st-1}" style="flex:0 0 96px">이전</button>`:''}<button class="btn acc" data-act="pcGo" data-v="${st<5?st+1:'r'}" style="flex:1">${st<5?'다음':'사전검토 결과 보기'}</button></div></div>`; }
+
+/* ---------- 결과 리포트 ---------- */
+function pcRow(x, a){ const r=pcRep(a); return `<div class="pc-r ${r[0]}"><span class="pc-ri">${ic(r[2],16,2.2)}</span><div><b>${esc(x[1])}</b><i>${r[1]}${a&&a.s?' · 입력: '+pcSt(a.s):''}</i>${a&&(a.loc||a.plan)?`<small>${esc(a.loc||a.plan)}</small>`:''}${r[0]==='ok'||r[0]==='na'?'':`<small>${esc(x[2])} · 준비 자료: ${esc(x[3])}</small>`}</div></div>`; }
+function pcSummary(grp, L, P){ const C={ok:0,doc:0,pro:0,na:0}; L.forEach(x=>C[pcRep(P[grp][x[0]])[0]]++); return C; }
+function pcCount(C){ return `<div class="pc-cnt"><span class="ok">${ic('check',14,2.5)} 확인된 정보 ${C.ok}</span><span class="doc">${ic('doc',14)} 추가 자료 필요 ${C.doc}</span><span class="pro">${ic('alert',14)} 전문가 확인 필요 ${C.pro}</span><span class="na">${ic('x',14)} 해당 없음 ${C.na}</span></div>`; }
+function vPreReport(P){ const proc=pcProc(P), U=pcUnknown(P), cf=pcSummary('fire',PC_FIRE,P), ca=pcSummary('acc',PC_ACC,P), A=P.addr;
+  const top=[['건물',(A?A.text:'주소 미입력')+' '+[P.dong,P.fl,P.ho].filter(Boolean).join(' ')],['기존 용도',(P.cur||'확인 필요')+(P.curBig?' ('+P.curBig+')':'')],['희망 용도',[P.big,P.sub].filter(Boolean).join(' · ')||'미입력'],['변경 면적',(+P.area>0?(+P.area).toLocaleString()+'㎡':'미입력')+(+P.plus>0?' · 추가 합산 '+(+P.plus).toLocaleString()+'㎡':'')]];
+  const fx=x=>pcRow(x,P.fire[x[0]]), ax=x=>pcRow(x,P.acc[x[0]]);
+  return header({title:'사전검토 결과'})+`<main class="wrap view" style="padding-bottom:110px">
+    <section class="sec"><h3>${hic('doc')}요약</h3><dl class="cond">${top.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+      <div class="pc-r ${proc.k}" style="margin-top:12px"><span class="pc-ri">${ic(proc.k==='pro'?'alert':'doc',16,2.2)}</span><div><b>용도변경 절차 사전 확인</b><i>${proc.k==='pro'?'전문가 확인 필요':'추가 자료 필요'}</i><small>${proc.t}</small><small>시설군 비교만으로 본 결과예요. 용도지역, 주차, 세부 용도 기준은 반영하지 않았어요.</small></div></div>
+      ${P.viol==='표기 있음'?`<div class="pc-r pro"><span class="pc-ri">${ic('alert',16,2.2)}</span><div><b>위반건축물 표기</b><i>전문가 확인 필요</i><small>위반 사항을 먼저 해소해야 용도변경이 진행될 수 있어요.</small></div></div>`:''}
+      ${P.diff==='달라요'?`<div class="pc-r pro"><span class="pc-ri">${ic('alert',16,2.2)}</span><div><b>실제 사용 용도가 대장과 달라요</b><i>전문가 확인 필요</i><small>현재 사용 상태부터 정리가 필요할 수 있어요.</small></div></div>`:''}</section>
+    <details class="sec acc" open><summary><h3>${hic('shield')}소방·피난</h3><span class="acc-ch">${ic('chev',18)}</span></summary>${pcCount(cf)}${PC_FIRE.map(fx).join('')}</details>
+    <details class="sec acc"><summary><h3>${hic('users')}장애인 편의시설</h3><span class="acc-ch">${ic('chev',18)}</span></summary>${pcCount(ca)}<div class="pc-r doc"><span class="pc-ri">${ic('doc',16,2.2)}</span><div><b>적용 대상 및 기준</b><i>적용 대상 및 기준 확인 필요</i><small>용도·면적·건물 조건과 최신 기준을 건축사가 확인해요.</small></div></div>${PC_ACC.map(ax).join('')}</details>
+    <details class="sec acc"><summary><h3>${hic('list')}미확인 정보 ${U.length}건</h3><span class="acc-ch">${ic('chev',18)}</span></summary>${U.length?`<ul class="pc-tags">${U.map(u=>`<li>${esc(u)}</li>`).join('')}</ul>`:'<p class="help">모든 항목을 입력했어요.</p>'}</details>
+    <section class="sec"><h3>${hic('send')}건축사에게 요청할 업무</h3><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${PC_TASKS.map(t=>`<button class="opt" data-act="pcTask" data-v="${esc(t)}" aria-pressed="${(P.tasks||[]).includes(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="f" style="margin-top:12px"><label class="lbl" for="pcwhen">희망 일정</label><input id="pcwhen" class="inp" data-pc="when" value="${esc(P.when||'')}" placeholder="예: 다음 달 오픈 예정" maxlength="40"></div></section>
+    <p class="pc-disc">이 자료는 입력 정보와 확인 가능한 자료를 바탕으로 작성한 사전검토 자료입니다. 실제 인허가와 시설 설치 기준은 도면, 현장, 관계 법령·조례 및 관할 행정청 확인을 거쳐 확정됩니다.</p></main>
+  <div class="sbar"><div class="in wrap" style="display:flex;gap:8px"><button class="btn line" data-act="pcGo" data-v="5" style="flex:0 0 96px">수정</button><button class="btn acc" data-act="pcReq" style="flex:1">건축사 검토·견적 요청</button></div></div>`; }
+/* 사무소 요청서·고객 화면에 붙는 사전검토 내용 */
+function preBlock(p){ if(!p||p.v!==1) return ''; const grp=(L,o,pre)=>{ const by={pro:[],doc:[],ok:[],na:[]}; L.forEach(x=>{ const a=(o||{})[x[0]], r=pcRep(a); by[r[0]].push(esc(x[1])+(a&&(a.loc||a.plan)?' ('+esc(a.loc||a.plan)+')':'')+(a&&a.s?' · '+pcSt(a.s):'')); });
+    return [['pro','전문가 확인 필요','alert'],['doc','추가 자료 필요','doc'],['ok','확인된 정보','check'],['na','해당 없음','x']].filter(k=>by[k[0]].length).map(k=>`<div class="pc-r ${k[0]}"><span class="pc-ri">${ic(k[2],16,2.2)}</span><div><b>${pre} · ${k[1]} ${by[k[0]].length}건</b><small>${by[k[0]].join(' / ')}</small></div></div>`).join(''); };
+  const q=p.q||{}, e=p.etc||{}, kv=[['변경 대상',[p.dong,p.fl,p.ho].filter(Boolean).join(' ')],['기존 용도',(p.cur||'확인 필요')+(p.curBig?' ('+p.curBig+')':'')+' · '+(PC_SRC[p.cur?p.curSrc:'none'])],['실사용 일치',p.diff],['희망 용도',[p.big,p.sub].filter(Boolean).join(' · ')],['변경 면적',(+p.area>0?(+p.area).toLocaleString()+'㎡ · '+PC_SRC[p.areaSrc]:'')+(+p.plus>0?' / 추가 합산 '+(+p.plus).toLocaleString()+'㎡':'')],['위반건축물 표기',p.viol],['절차 사전 확인',p.proc],['입원·취침 공간',q.sleep],['특수 공간',q.special],['조리·급식',q.cook],['다른 층·호실 사용',q.other],['하수도',q.sewer],['인원',q.people],['운영 시간',q.hours],['주차',e.park],['구조·중량 장비',e.heavy],['외벽·창호·간판',e.ext],['소유자·임대인 동의',e.consent],['배수·급수',e.water],['궁금한 점',e.ask],['요청 업무',(p.tasks||[]).join(', ')],['희망 일정',p.when]].filter(r=>r[1]);
+  return `<details class="sec acc" open><summary><h3>${hic('doc')}용도변경 사전검토 입력</h3><span class="acc-ch">${ic('chev',18)}</span></summary><dl class="cond">${kv.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+    <div style="margin-top:10px">${grp(PC_FIRE,p.fire,'소방·피난')}${grp(PC_ACC,p.acc,'편의시설')}</div>
+    ${(p.unk||[]).length?`<p class="help" style="margin-top:8px"><b>미확인 ${p.unk.length}건:</b> ${p.unk.map(esc).join(', ')}</p>`:''}
+    ${(p.ptags||[]).some(Boolean)?`<ul class="pc-tags">${p.ptags.map((t,i)=>t?`<li>첨부 ${i+1}: ${esc(t)}</li>`:'').join('')}</ul>`:''}</details>`; }
+function pcSetPath(P, path, val){ const k=String(path).split('.'); if(k.length===1){ P[k[0]]=val; if(k[0]==='cur'||k[0]==='area') P[k[0]+'Src']='self'; }
+  else if(k.length===2){ (P[k[0]]=P[k[0]]||{})[k[1]]=val; } else { const g=(P[k[0]]=P[k[0]]||{}); (g[k[1]]=g[k[1]]||{})[k[2]]=val; } }
+function pcPhotoAdd(files, tag){ const P=S.pc; if(!P) return; const n0=(S.photos||[]).length; addPhotos(files); let tries=0; const tick=()=>{ if((S.photoPending||0)>0&&tries++<60){ setTimeout(tick,250); return; } for(let i=n0;i<(S.photos||[]).length;i++) if(!P.ptags[i]) P.ptags[i]=tag; if(S.view==='pre'){ const y=window.scrollY; render(); window.scrollTo(0,y); } }; setTimeout(tick,250); }
+function pcAct(a, b){ const P=S.pc, re=()=>{ pcSave(); const y=window.scrollY; render(); window.scrollTo(0,y); };
+  if(a==='pcNewGo'){ pcStart(true); return true; }
+  if(!P) return false;
+  if(a==='pcAddr'){ openPostcode((P.addr&&P.addr.text)||'', ()=>toast('주소 검색을 불러오지 못했어요 · 잠시 후 다시 눌러주세요'), onPostcodePc); }
+  else if(a==='pcRetry'){ pcFetch(P.addr); }
+  else if(a==='pcFloor'){ pcPickFloor(b.dataset.v); re(); }
+  else if(a==='pcSet'){ pcSetPath(P, b.dataset.k, b.dataset.v); re(); }
+  else if(a==='pcSt'){ const g=(P[b.dataset.g]=P[b.dataset.g]||{}), it=(g[b.dataset.i]=g[b.dataset.i]||{}); it.s=it.s===b.dataset.v?'':b.dataset.v; re(); }
+  else if(a==='pcMore'){ P.more[b.dataset.g]=!P.more[b.dataset.g]; re(); }
+  else if(a==='pcTask'){ const v=b.dataset.v; P.tasks=(P.tasks||[]).includes(v)?P.tasks.filter(x=>x!==v):(P.tasks||[]).concat(v); re(); }
+  else if(a==='pcPhDel'){ const i=+b.dataset.i; S.photos.splice(i,1); P.ptags.splice(i,1); re(); }
+  else if(a==='pcGo'){ const v=b.dataset.v; if(v==='r'||+v>1){ if(!P.addr||!P.addr.text){ toast('먼저 주소를 검색해 주세요'); return true; } } P.step=v==='r'?'r':+v; pcSave(); render(); window.scrollTo(0,0); }
+  else if(a==='pcReq'){ if(!(P.tasks||[]).length){ toast('요청할 업무를 하나 이상 골라주세요'); return true; }
+    S.type='precheck'; S.cat='permit'; S.addr=true; S.addrText=P.addr.text; S.addrTyping=P.addr.text; S.addr2=[P.dong,P.fl,P.ho].filter(Boolean).join(' '); S.bldg=P.addr.data||null; S.vals=S.vals||{}; S.vals.memo=(P.etc.ask||'').trim(); S.note=(P.etc.ask||'').trim(); S.est=compute(); pcSave(); go('gate'); }
+  else return false; return true; }
+
 function clampHelps(){ document.querySelectorAll('main p.help').forEach(el=>{ if(el.classList.contains('hc')||el.querySelector('button,a,input')||el.textContent.trim().length<34) return; el.classList.add('hc'); if(el.scrollHeight>el.clientHeight+2) el.classList.add('hm'); else el.classList.remove('hc'); }); }
 { const r0=render; render=function(){ const o=r0.apply(this,arguments); try{ clampHelps(); }catch(e){} return o; }; try{ clampHelps(); }catch(e){} }
 document.addEventListener('click',e=>{ const h=e.target.closest&&e.target.closest('p.help.hm'); if(h) h.classList.toggle('ho'); });
