@@ -2,7 +2,7 @@
 // - 모든 요청(페이지·이미지·API)을 가로채서, 입장 비밀번호를 통과한 브라우저만 들여보낸다.
 // - 비밀번호는 Vercel 환경변수에서만 읽는다(소스에 없음).
 //     GATE_PASSWORD  : 입장 비밀번호. 쉼표로 여러 개 가능 (예: 대표용,테스터용)
-//     ADMIN_PASSWORD : GATE_PASSWORD 가 없을 때만 대신 사용
+//     (GATE_PASSWORD 가 없으면 아무도 입장할 수 없다. 내장 비밀번호와 ADMIN_PASSWORD 대체 사용은 2026-12-01 제거)
 //   둘 다 없으면 아무도 들어올 수 없다(잠긴 채로 안내만 표시).
 // - 통과하면 서명된 쿠키(kon_gate, 30일)를 굽는다. 비밀번호를 바꾸면 기존 쿠키는 모두 무효.
 // - KV_REST_API_URL/TOKEN 이 있으면 IP당 10분에 10회로 시도 횟수를 제한한다.
@@ -10,14 +10,14 @@
 export const config = { matcher: '/:path*' };
 
 // 기본 입장 비밀번호의 SHA-256 (원문은 소스에 없음). GATE_PASSWORD 를 설정하면 더 이상 쓰이지 않는다.
-const BUILTIN_SHA256 = 'f031cb2776e0ee6aea0d72a181ed9cad8f98be903734fcaecba8176482b8af99';
+const BUILTIN_SHA256 = ''; // 내장 기본 비밀번호는 제거됨 (2026-12-01). 입장 비밀번호는 GATE_PASSWORD 로만 정한다.
 const COOKIE = 'kon_gate';
 const DAYS = 30;
 const enc = new TextEncoder();
 
 function passwords(): string[] {
   const env: any = (globalThis as any).process ? (globalThis as any).process.env : {};
-  const raw = String(env.GATE_PASSWORD || env.ADMIN_PASSWORD || '');
+  const raw = String(env.GATE_PASSWORD || '');
   return raw.split(',').map((s: string) => s.trim()).filter((s: string) => s.length >= 4);
 }
 
@@ -37,7 +37,7 @@ async function sha256(msg: string): Promise<string> {
 }
 function builtinOn(): boolean {
   const env: any = (globalThis as any).process ? (globalThis as any).process.env : {};
-  return !String(env.GATE_PASSWORD || '').trim();
+  return false; // 내장 비밀번호 사용 안 함
 }
 async function builtinOk(pw: string): Promise<boolean> {
   return builtinOn() && pw.length >= 4 && same(await sha256('kon-gate-v1:' + pw), BUILTIN_SHA256);
@@ -140,7 +140,7 @@ export default async function middleware(request: Request): Promise<Response> {
       const env: any = (globalThis as any).process ? (globalThis as any).process.env : {};
       const has = (k: string) => !!env[k];
       return json({
-        입장비밀번호: has('GATE_PASSWORD') ? 'GATE_PASSWORD' : '기본 비밀번호(임시)',
+        입장비밀번호: has('GATE_PASSWORD') ? 'GATE_PASSWORD' : '미설정(입장 불가)',
         건축물대장: has('BUILDING_API_KEY'),
         문자발송: has('NCP_ACCESS_KEY') && has('NCP_SECRET_KEY') && has('NCP_SERVICE_ID') && has('NCP_SENDER'),
         공용저장소: has('KV_REST_API_URL') && has('KV_REST_API_TOKEN'),
