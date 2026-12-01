@@ -2538,19 +2538,12 @@ async function sendCompletionSMS(name, phone, type){
             headers: {'Content-Type':'application/json'},
             body: JSON.stringify({ phone: phone, message: customerMessage })
         });
-        // 관리자 SMS 발송 — 여기에 번호를 추가하면 모두에게 발송됩니다
-        const ADMIN_PHONES = [
-            '01099645711',
-            '01074665626',
-            '01065777746'
-        ];
-        for(const adminPhone of ADMIN_PHONES){
-            await fetch('/api/send-sms', {
-                method: 'POST',
-                headers: {'Content-Type':'application/json'},
-                body: JSON.stringify({ phone: adminPhone, message: adminMessage })
-            });
-        }
+        // 관리자 SMS 발송 — 받는 번호는 서버 환경변수 ADMIN_PHONES (쉼표로 구분)에서 읽습니다
+        await fetch('/api/send-sms', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ notifyAdmins: true, message: adminMessage })
+        });
     } catch(err){
         console.error('SMS 발송 오류:', err);
     }

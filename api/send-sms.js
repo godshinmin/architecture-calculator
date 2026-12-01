@@ -42,24 +42,26 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({error: '잘못된 요청 형식'});
     }
     
-    const { phone, message, adminPhone } = body || {};
-    if (!phone || !message) {
+    const { phone, message, notifyAdmins } = body || {};
+    if (!message || (!phone && !notifyAdmins)) {
         return res.status(400).json({error: 'phone과 message 필수'});
     }
-    
-    // 전화번호 정리 (하이픈·공백 제거)
-    const cleanPhone = String(phone).replace(/[^0-9]/g, '');
-    if (cleanPhone.length < 9 || cleanPhone.length > 11) {
-        return res.status(400).json({error: '올바른 전화번호 형식이 아닙니다.'});
+
+    // 받는 사람: 관리자 알림이면 서버 환경변수 ADMIN_PHONES(쉼표로 구분)만 사용한다. 번호를 코드에 적지 않는다.
+    let recipients = [];
+    if (notifyAdmins) {
+        recipients = String(process.env.ADMIN_PHONES || '').split(',').map(s => s.replace(/[^0-9]/g, '')).filter(s => s.length >= 9 && s.length <= 11).map(to => ({ to }));
+        if (!recipients.length) return res.status(200).json({ ok: true, skipped: 'ADMIN_PHONES 미설정' });
+    } else {
+        // 전화번호 정리 (하이픈·공백 제거)
+        const cleanPhone = String(phone).replace(/[^0-9]/g, '');
+        if (cleanPhone.length < 9 || cleanPhone.length > 11) {
+            return res.status(400).json({error: '올바른 전화번호 형식이 아닙니다.'});
+        }
+        recipients = [{ to: cleanPhone }];
     }
-    
-    // 관리자에게도 발송할지 (기본 true)
-    const recipients = [{ to: cleanPhone }];
-    if (adminPhone) {
-        const cleanAdmin = String(adminPhone).replace(/[^0-9]/g, '');
-        if (cleanAdmin.length >= 9) recipients.push({ to: cleanAdmin });
-    }
-    
+    if (String(message).length > 1000) return res.status(400).json({error: '메시지가 너무 깁니다.'});
+
     // 서명 생성 (HMAC-SHA256)
     const timestamp = Date.now().toString();
     const method = 'POST';
