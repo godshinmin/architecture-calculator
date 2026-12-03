@@ -2516,7 +2516,7 @@ function vGate(){
         <dt>보내는 정보</dt><dd>${items.map(esc).join(', ')}</dd>
         <dt>연락처 전달</dt><dd>요청 내용(이름·연락처 제외)을 먼저 보내고, 이름·연락처는 고객님이 받은 제안 중 '상담하기'를 누른 사무소에만 전달</dd>
         <dt>목적</dt><dd>견적 제안과 상담 연락</dd>
-        <dt>보관 기간</dt><dd>개인정보처리방침 확정 후 안내 (미정)</dd></dl>
+        <dt>보관 기간</dt><dd>등록일부터 1년 · 삭제를 요청하면 바로 삭제</dd></dl>
       ${S.reqSelf?`<details class="cp" style="margin-top:8px"><summary>함께 보낼 사전 점검 요약 보기</summary><p style="white-space:pre-wrap;font-size:13px;line-height:1.6;margin:8px 0 0">${esc(S.reqSelf.text)}</p></details>`:''}</details>
     <section class="sec"><h3>${hic('check')}동의</h3>
       <label class="agree"><input type="checkbox" data-rq="consent" ${q.consent?'checked':''}><span><b>[필수]</b> 요청 내용(주소는 동까지·사진·특이사항)을 건축ON에 등록된 모든 건축사사무소에 견적 제안 목적으로 제공하고, 이름·연락처·상세 주소는 제가 상담을 선택한 사무소에만 제공하는 데 동의합니다</span></label>
