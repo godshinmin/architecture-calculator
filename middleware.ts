@@ -69,7 +69,7 @@ function cookieOf(req: Request): string {
   return m ? m[1] : '';
 }
 
-async function tooMany(req: Request): Promise<boolean> {
+async function tooMany(req: Request, bump: boolean): Promise<boolean> {
   const env: any = (globalThis as any).process ? (globalThis as any).process.env : {};
   const url = env.KV_REST_API_URL, token = env.KV_REST_API_TOKEN;
   if (!url || !token) return false;
@@ -79,7 +79,7 @@ async function tooMany(req: Request): Promise<boolean> {
     const r = await fetch(url + '/pipeline', {
       method: 'POST',
       headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-      body: JSON.stringify([['INCR', key], ['EXPIRE', key, 600, 'NX']]),
+      body: JSON.stringify(bump ? [['INCR', key], ['EXPIRE', key, 600, 'NX']] : [['GET', key]]),
       signal: AbortSignal.timeout(1500),
     });
     const j: any = await r.json();
@@ -123,14 +123,15 @@ export default async function middleware(request: Request): Promise<Response> {
 
   if (path === '/__gate' && request.method === 'POST') {
     if (!ready) return json({ error: '입장 비밀번호가 아직 설정되지 않았어요' }, 503);
-    if (await tooMany(request)) return json({ error: '시도가 너무 많아요. 10분 뒤에 다시 해주세요' }, 429);
+    // 틀린 시도가 10분에 10번을 넘은 곳은 잠시 막는다. 맞게 입력한 입장은 세지 않는다.
+    if (await tooMany(request, false)) return json({ error: '시도가 너무 많아요. 10분 뒤에 다시 해주세요' }, 429);
     let input = '';
     try { const b: any = await request.json(); input = String((b && b.password) || '').trim().slice(0, 64); } catch (e) {}
     let hit = '';
     const hi = await hmac('kon-compare', input);
     for (const pw of pws) if (same(await hmac('kon-compare', pw), hi)) hit = pw;
     if (!hit && (await builtinOk(input.toLowerCase()))) return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=b.${input.toLowerCase()}; Path=/; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` });
-    if (!hit) { await new Promise((r) => setTimeout(r, 1200)); return json({ error: '비밀번호가 맞지 않아요' }, 401); }
+    if (!hit) { await tooMany(request, true); await new Promise((r) => setTimeout(r, 1200)); return json({ error: '비밀번호가 맞지 않아요' }, 401); }
     return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=${await makeToken(hit)}; Path=/; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` });
   }
 

@@ -24,6 +24,7 @@ function parse(s) { try { return JSON.parse(s); } catch (e) { return null; } }
 function mergeProp(a, b) {
     const o = Object.assign({}, a, b);
     SET_ONCE.forEach(k => { if (o[k] == null || o[k] === '' || o[k] === false) { if (a[k] != null && a[k] !== '') o[k] = a[k]; } });
+    ['charged', 'cch'].forEach(k => { if (+a[k] > 0 && !(+o[k] > 0)) o[k] = a[k]; });
     return o;
 }
 
@@ -63,6 +64,7 @@ function mergeLead(stored, inc, refunds, ev) {
     const si = ST.indexOf(stored.stage), ii = ST.indexOf(inc.stage);
     if (si >= 0 && ii >= 0 && !newer) o.stage = ST[Math.max(si, ii)];
     if (o.props.length && o.stage === '미처리') o.stage = '제안중';
+    if (o.props.some(p => p && p.chosen && !p.ret) && (o.stage === '미처리' || o.stage === '제안중')) o.stage = '상담중';
     return o;
 }
 
@@ -233,7 +235,7 @@ async function sendAll(store, list) {
         const kerr = sendKakao.last;
         if (n < 0) { via = '문자'; n = await (module.exports._sms || sendSms)([m]); }
         sent += n;
-        await smsLog(store, { t: (m.kind || '알림') + ' · ' + via, to: m.to.map(maskP).join(', '), ok: via === '알림톡' ? true : !sendSms.last, rid: via === '알림톡' ? (sendKakao.rid || '') : '', why: via === '알림톡' ? '' : ((kerr ? '알림톡 실패(' + kerr + ') → 문자 ' : '') + (sendSms.last || '')) });
+        await smsLog(store, { t: (m.kind || '알림') + ' · ' + via, to: m.to.map(maskP).join(', '), ok: via === '알림톡' ? true : (n > 0 && !sendSms.last), rid: via === '알림톡' ? (sendKakao.rid || '') : '', why: via === '알림톡' ? '' : ((kerr ? '알림톡 실패(' + kerr + ') → 문자 ' : '') + (sendSms.last || '')) });
     }
     return sent;
 }
