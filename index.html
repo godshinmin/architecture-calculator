@@ -1215,6 +1215,11 @@ html[data-theme=dark] .help.hm::after{color:var(--p-hi)}
 .row b{font-size:15.5px}.stat b,.ctab .n,.it3 .n,.cond dd.n{font-variant-numeric:tabular-nums}
 details.sec.acc>summary h3{margin:0}
 .ai-only{text-align:center;font-size:13px;color:var(--muted);margin:18px 0 6px}.ai-only .lnk{color:var(--muted);font-weight:600}
+/* v122 알림을 크게 */
+.toast{left:50%;right:auto;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92vw,460px);padding:15px 22px;border-radius:18px;font-size:16px;line-height:1.5;font-weight:800;text-align:center;white-space:normal;word-break:keep-all;box-shadow:0 14px 34px rgba(0,0,0,.34);z-index:90}
+.toast.pop{animation:toastPop .22s ease-out}
+@keyframes toastPop{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.96)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.toast.pop{animation:none}}
 </style>
 
 <div class="app" id="app"></div>
@@ -1431,6 +1436,7 @@ illegal:{cat:'permit', name:'양성화 (특별법)', icon:'shield', desc:'특정
     {id:'fine', label:'이행강제금 부과 이력', type:'seg', opts:['부과된 적 있음','없음'], def:'없음'}
   ],
   calc(v){
+    if(v.when==='2024년 이후') return {badge:'건축사 상담 필요', adm:'일반 양성화(추인) 검토', period:'-', items:[], rel:['unknown'], warns:['2024년 이후 완공분은 특별법 대상이 아니에요. 일반 양성화(추인)가 가능한지 건축사가 확인한 뒤 비용을 제안해 드려요'], tone:'warn', noPrice:true, checks:['위반 내용과 완공 시점 확인','현행 건축법 기준으로 추인(사후 허가·신고) 가능 여부 검토','필요한 도면·구조·소방 검토 범위 판단','예상 비용과 기간 제안'], sub:'특별법 대상 아님 · 건축사 상담'};
     const PR={'발코니 확장':[1900000,2800000],'세대분할(방쪼개기)':[2800000,4700000],'무단증축(필로티·옥탑·판넬)':[2800000,4700000],'용도변경(근생→주거 등)':[3700000,5600000],'공부상 위반':[1900000,2800000]};
     const ks=(v.kind&&v.kind.length?v.kind:['무단증축(필로티·옥탑·판넬)']).filter(k=>PR[k]);
     const top=ks.reduce((a,k)=>PR[k][0]>PR[a][0]?k:a, ks[0]);
@@ -1862,7 +1868,7 @@ function bizCalc(v, key, perPyMid, extraChecks){
   const share=[['철거·가설', .06],['목공·칸막이·천장', .28],['바닥', .12],['벽 마감·도장', .12],['전기·조명', .16],['설비(급배수·환기)', .12],['소방', .06]];
   if(v.state==='골조(빈 상가)') share[0]=['가설·보양', .03];
   const items = share.map(([n,s])=>[n, tot*s, '']);
-  if(v.snd==='방음 벽체') items.push(['방음 벽체', (+v.rooms||1)*1800000, `강의실 ${v.rooms}실`]);
+  if(v.snd==='방음 벽체') items.push([+v.rooms>0?'방음 벽체':'방음 벽체 (강의실 수 미정 · 1실 가정)', (+v.rooms||1)*1800000, +v.rooms>0?`강의실 ${v.rooms}실`:'강의실 수 미정 · 1실로 가정']);
   if(v.study==='있음') items.push(['자습실 (개인 부스)', 4000000, '']);
   if(add.includes('간판')) items.push(['간판', 3000000, '전면 간판 1식']);
   if(add.includes('냉난방기')) items.push(['냉난방기', py*120000, '천장형']);
@@ -1870,7 +1876,7 @@ function bizCalc(v, key, perPyMid, extraChecks){
   if(add.includes('방화셔터·소방')) items.push(['소방 보강', 3000000, '스프링클러·감지기 이설']);
   if(add.includes('CCTV·출결')) items.push(['CCTV·출결 시스템', 2000000, '']);
   if(add.includes('의료가스 배관')) items.push(['의료가스 배관', 5000000, '산소·석션']);
-  if(add.includes('네트워크·전기')) items.push(['네트워크·전기 배선', (+v.ppl||10)*150000, `${v.ppl}명 기준`]);
+  if(add.includes('네트워크·전기')) items.push([+v.ppl>0?'네트워크·전기 배선':'네트워크·전기 배선 (인원 미정 · 10명 가정)', (+v.ppl||10)*150000, +v.ppl>0?`${v.ppl}명 기준`:'인원 미정 · 10명으로 가정']);
   if(add.includes('탕비실')) items.push(['탕비실', 3000000, '']);
   if(add.includes('방음 부스')) items.push(['방음 부스', 4000000, '1인 부스']);
   if(add.includes('테라스')) items.push(['테라스', 5000000, '']);
@@ -2005,7 +2011,7 @@ function applyRoute(r){ if(!r||!r.view){ S.view='home'; return; }
   S.view=r.view; if(r.cat) S.cat=r.cat; S.type=r.type||null; S.selfType=r.selfType||null; S.bCat=r.bCat||null; S.bGrp=r.bGrp||null; S.akId=r.akId; S.viewReq=r.viewReq||null; S.officeId=r.officeId||null;
   if(r.adm && S.adm){ S.adm.tab=r.adm.tab||'dash'; S.adm.lead=r.adm.lead; S.adm.partner=r.adm.partner; } }
 function admNav(patch){ Object.assign(S.adm, patch); pushRoute(false); render(); window.scrollTo(0,0); }
-function toast(m){ if(SY.on) m=String(m).replace(/\s*\(시연\)/g,'').replace(/\(시연 · /g,'('); const t=document.getElementById('toast'); t.textContent=m; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, 1800); }
+function toast(m){ if(SY.on) m=String(m).replace(/\s*\(시연\)/g,'').replace(/\(시연 · /g,'('); const t=document.getElementById('toast'); t.textContent=m; t.hidden=false; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, Math.max(2800, Math.min(7000, 1600+String(m).length*75))); }
 const CFG_DEF = {notice:'', yh:{on:true, label:'위반건축물 양성화 특별 기간', start:'2026-12-17', end:'2028-06-16'},
   msg:{title:'', text:''}, show:{new:true, int:true, self:true, news:true, logos:true, kakao:true, gate2:true}, mult:{}, coin:[200,500,1500,3000], hide:{}, hero:{}, ad:{on:true, kicker:'인허가 · 신축 · 인테리어', title:'건축 고민은<br>건축ON', sub:'건축사 최대 5곳 무료 제안', img:''}};
 function loadCfg(){ try{ const v=JSON.parse(localStorage.getItem('kon_cfg')||'null'); if(v&&typeof v==='object'&&!Array.isArray(v)) return sanitizeCfg(Object.assign(JSON.parse(JSON.stringify(CFG_DEF)), v, {yh:Object.assign({},CFG_DEF.yh,v.yh||{}), show:Object.assign({},CFG_DEF.show,v.show||{}), msg:Object.assign({},CFG_DEF.msg,v.msg||{}), ad:Object.assign({},CFG_DEF.ad,v.ad||{})})); }catch(e){} return JSON.parse(JSON.stringify(CFG_DEF)); }
@@ -2340,10 +2346,12 @@ function formFields(t){ const opt=TYPE_OPT[S.type]||[], ids=S.bldgIds||[], E=S.b
   const row=f=>{ if(ids.includes(f.id)&&!E[f.id]&&f.type==='num'&&S.vals[f.id]>0&&!(S.unk&&S.unk[f.id])) return `<div class="f bfr"><span class="lbl"><span class="fi">${ic(f.ic||FIC[f.id]||'list',16)}</span>${f.label}</span><div class="bfr-v"><span><b>${(+S.vals[f.id]).toLocaleString()}${f.unit||''}</b><small>건축물대장에서 가져왔어요</small></span><button class="lnk" data-act="bldgEdit" data-f="${f.id}">다르면 수정</button></div></div>`; return field(f); };
   const main=t.fields.filter(f=>!opt.includes(f.id)), more=t.fields.filter(f=>opt.includes(f.id)), open=!!S.optOpen||more.some(f=>T[f.id]||(S.unk&&S.unk[f.id]));
   return main.map(row).join('')+(more.length?`<button class="optx" data-act="optTog" aria-expanded="${open}"><span><b>더 정확하게 받기</b><small>선택 · ${more.length}개 항목 · 건너뛰어도 돼요</small></span>${ic('chev',18)}</button>${open?`<div class="optb">${more.map(row).join('')}</div>`:''}`:''); }
+const FWD={usage:['floor','own','extra'], record:['own'], illegal:['fine'], remodel:['work','strct'], ext:['how','st','chk','site','gfa','zone'], ev:['bf'], demolish:['scope'], temp:['kind'], house:['site','fl','land'], dagagu:['hh','pil'], dasedae:['hh','pil'], geun:['tenant','ev'], mixed:['shopFl','owner'], apt:['age'], shop:['biz'], clinic:['dept'], cafe:['kind']};
+const fwdChip=f=>(FWD[S.type]&&FWD[S.type].includes(f.id))?'<small style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:7px;background:var(--band);color:var(--muted);font-size:11px;font-weight:700;vertical-align:middle">건축사 전달 정보 · 금액 영향 없음</small>':'';
 function field(f){
   const v=S.vals[f.id];
   if(f.show && !f.show(S.vals)) return '';
-  let h=`<div class="f"><span class="lbl" id="l-${f.id}"><span class="fi">${ic(f.ic||FIC[f.id]||'list',16)}</span>${f.label}</span>`;
+  let h=`<div class="f"><span class="lbl" id="l-${f.id}"><span class="fi">${ic(f.ic||FIC[f.id]||'list',16)}</span>${f.label}${fwdChip(f)}</span>`;
   if(f.type==='seg'||f.type==='multi'){
     const opts = f.opts.includes(UNK) ? f.opts : f.opts.concat([UNK]);
     const n=opts.length, cols = n<=3?n:(n===4?(opts.some(o=>o.length>5)?2:4):3);
@@ -2736,7 +2744,7 @@ const PLANS=[
   {id:'one', name:'1코인', price:6000, n:1, per:'코인당 6,000원', valid:'결제일부터 1년 사용'},
   {id:'p10', name:'10코인', price:54000, n:10, per:'코인당 5,400원 · 10% 할인', valid:'결제일부터 1년 사용'},
   {id:'p20', name:'20코인', price:96000, n:20, per:'코인당 4,800원 · 20% 할인', valid:'결제일부터 1년 사용', best:true}];
-const COIN_WON=6000, COIN_CAT={permit:1,new:3,int:2}, COIN_JOIN=5, COIN_BETA=20;
+const COIN_WON=6000, COIN_CAT={permit:1,new:3,int:2}, COIN_JOIN=10, COIN_BETA=20;
 const VAT=0.1, vatOf = w => Math.round(w*VAT), payOf = w => w+vatOf(w);
 /* 환불액: 결제 금액에서 쓴 코인을 정가(1코인 6,000원+부가세)로 빼고 남은 금액 */
 function buyRefundAmt(x, used){ return Math.max(0, payOf(x.price) - payOf(COIN_WON*Math.max(0,used))); }
@@ -2817,6 +2825,9 @@ function gapBody(){
 }
 function coinOf(b){ return COIN_CAT[b&&b.cat]||1; }
 const cn = b => coinOf(b);
+/* 이미 보낸 제안 때문에 앞으로 빠질 수 있는 코인: 아직 안 열린 제안은 열람+상담, 열렸지만 상담 전이면 상담분 */
+function coinHold(pa){ if(!pa||typeof pa.credit!=='number') return 0; let h=0; DB.leads.forEach(l=>{ if(!l||l._del||l.closed) return; (l.props||[]).forEach(p=>{ if(!p||p.partnerId!==pa.id||p.ret||p.canceled||p.pay!=='open') return; const c=coinOf(l.brief||briefOf(l)); if(!p.opened) h+=c; if(!p.chosen) h+=c; }); }); return h; }
+function coinShort(pa, coin){ if(!pa||typeof pa.credit!=='number') return ''; const hold=coinHold(pa), need=coin*2; if(pa.credit>=hold+need) return ''; return '코인이 부족해서 제안을 보낼 수 없어요 · 이 제안에 '+need+'코인(열람 '+coin+' + 상담 '+coin+')이 필요해요'+(hold?' · 이미 보낸 제안에 '+hold+'코인이 잡혀 있어요':'')+' · 보유 '+pa.credit+'코인 · 코인을 충전해 주세요'; }
 function coinTable(){ return [['인허가',1],['인테리어',2],['신축',3]]; }
 function seedProps(){ if(DB._ps) return; DB._ps=1; const byName=n=>DB.partners.find(p=>p.name===n)||DB.partners.find(p=>p.name.startsWith(n)||n.startsWith(p.name.replace('건축사사무소','')));
   DB.leads.forEach(l=>{ briefOf(l); if(l.closed===undefined) l.closed=false; l.props.forEach((p,i)=>{ const seed=!p.id||String(p.id).indexOf('pr_seed')===0; const pa=byName(p.p); p.id=p.id||('pr_seed'+l.id+'_'+i); p.partnerId=p.partnerId||(pa?pa.id:'x'+i); if(pa) p.p=pa.name; if(p.opened===undefined){ p.opened=seed&&(l.stage!=='제안중'||i===0)?p.at:null; } p.ret=p.ret||null; if(p.mid===undefined){ const a=parseAmt(p.amt); if(a) Object.assign(p,a); } if(p.coin===undefined){ p.coin=1; } if(p.charged===undefined){ p.charged=(pa&&typeof pa.credit!=='number')?0:1; } p.period=p.period||'-'; p.comment=p.comment||''; if(seed&&!SY.on&&(l.stage==='상담중'||l.stage==='계약')){ if(i===0&&!p.chosen){ p.chosen=p.at; DB.grants.add(l.id+':'+p.partnerId); } } }); }); }
@@ -3282,7 +3293,7 @@ function createProposal(reqId, partnerId, input){
   const period=String(input.period||''); if(!PERIODS.includes(period)) return {err:'예상 기간을 골라주세요', code:'period'};
   const comment=String(input.comment||'').trim(); if(comment.length<5) return {err:'한 줄 의견을 5자 이상 적어주세요', code:'comment'}; if(comment.length>300) return {err:'한 줄 의견은 300자까지예요', code:'comment'};
   const coin=cn(r.brief), unlimited=typeof pa.credit!=='number', charged=0;
-  if(!unlimited && pa.credit<coin*2) return {err:'코인이 부족해요 · 열람 '+coin+' + 상담 '+coin+' = '+(coin*2)+'코인이 필요해요 (현재 '+pa.credit+'코인)', code:'coin'};
+  { const short=coinShort(pa, coin); if(!unlimited && short) return {err:short, code:'coin'}; }
   /* ---- 여기서부터 데이터 변경 ---- */
   const pr={id:'pr'+(SY.on?Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36):(DB.pseq++)), partnerId:pa.id, p:pa.name, lo:v.lo, hi:v.hi, mid:v.mid, amt:Math.round(v.lo/1e4)+'~'+Math.round(v.hi/1e4)+'만', period, comment, reason:(g&&g.off)?reason:'', items:Array.isArray(input.items)?input.items.filter(i=>i&&+i.amt>0).slice(0,20).map(i=>({n:String(i.n||'').slice(0,30), amt:Math.round(+i.amt), extra:!!i.extra})):[], coin, charged, pay:'open', x:(input.x&&typeof input.x==='object')?{scope:String(input.x.scope||'').slice(0,200), visit:String(input.x.visit||'').slice(0,10), need:String(input.x.need||'').slice(0,120), excl:String(input.x.excl||'').slice(0,120)}:null, ver:(r.brief&&Number.isFinite(+r.brief.ver))?+r.brief.ver:0, at:nowStr(), ts:Date.now(), opened:null, chosen:null, ret:null, demo:true};
   r.props.push(pr); pa.sent++;
@@ -3333,7 +3344,7 @@ function vArchPitch(){
   const r=findReq(S.akId); if(!r) return errView('요청을 찾을 수 없어요','삭제되었거나 주소가 잘못된 요청이에요. 다른 요청으로 바꿔 보여드리지 않아요.');
   const pa=activePartner(), x=partnerCard(r, pa&&pa.id), T=TYPES[x.type], C=CATS[T.cat], b=x.brief, key=String(x.id), coin=cn(b);
   if(S.pdraft[key] && !Array.isArray(S.pdraft[key].items)) delete S.pdraft[key];
-  const d=(S.pdraft[key]=S.pdraft[key]||{items:(b.items||[]).map(i=>({n:i[0], amt:String(Math.round(i[1]/1e4)), on:true})), extra:b.items&&b.items.length?[]:[{n:'',amt:''}], mode:'single', p2:'', period:T.cat==='new'?'12주':'4주', comment:(b.unk.length?b.unk.join('·')+'은(는) 현장 1회 확인으로 판단드릴게요. ':'')+'비슷한 사례 처리 경험 있습니다.', reason:''});
+  const d=(S.pdraft[key]=S.pdraft[key]||{items:(b.items||[]).map(i=>({n:i[0], amt:String(Math.round(i[1]/1e4)), on:true})), extra:b.items&&b.items.length?[]:[{n:'',amt:''}], mode:'single', p2:'', period:T.cat==='new'?'12주':'4주', comment:'', reason:''});
   const di=draftInput(d), tt=draftTotal(d), v=di.itemErr?{err:di.itemErr}:checkAmount(di), g=gapOf(v,b), blocked=x.mine?'mine':!x.open?'closed':x.full?'full':(pa&&!pa.on)?'off':'';
   const st=x.mine?propStatus(x.mine):'';
   return header({title:'요청서 상세', right:`<span class="coin">${coin}코인</span>`}) + `<main class="wrap view">
@@ -3370,9 +3381,9 @@ function vArchPitch(){
       <div class="f"><label class="lbl" for="px2">현장 확인</label><select id="px2" class="inp" data-pd="visit">${['포함','미포함','추후 협의'].map(o=>`<option${(d.visit||'포함')===o?' selected':''}>${o}</option>`).join('')}</select></div>
       <div class="f"><label class="lbl" for="px3">필요한 추가 자료</label><input id="px3" class="inp" data-pd="need" maxlength="120" value="${esc(d.need||'')}" placeholder="예: 평면도, 소방 완공검사증명서"></div>
       <div class="f"><label class="lbl" for="px4">제외 업무</label><input id="px4" class="inp" data-pd="excl" maxlength="120" value="${esc(d.excl||'')}" placeholder="예: 소방 공사, 구조 검토"></div>`:''}
-      <div class="f"><label class="lbl" for="p3">한 줄 의견 * <small>건축주가 가장 먼저 봐요 · 5~300자</small></label><textarea id="p3" class="inp" data-pd="comment" maxlength="300">${esc(d.comment)}</textarea></div></section>
+      <div class="f"><label class="lbl" for="p3">한 줄 의견 * <small>건축주가 가장 먼저 봐요 · 5~300자</small></label><textarea id="p3" class="inp" data-pd="comment" maxlength="300" placeholder="예) 현장 1회 확인 후 정확한 범위를 안내드리겠습니다. 비슷한 용도변경을 최근 진행했습니다.">${esc(d.comment)}</textarea></div></section>
     <button class="btn" data-act="sendPitch" data-id="${esc(key)}" ${S._sending?'disabled':''}>${ic('send',18)} 무료로 제안 보내기</button>
-    <p class="help" style="text-align:center;font-weight:700;margin-top:-4px">${coinRule(coin)}</p>`}
+    <p class="help" style="text-align:center;font-weight:700;margin-top:-4px">${coinRule(coin)}</p>${(()=>{ const sh=coinShort(activePartner(), coin); return sh?`<div class="note warn" style="margin-top:8px"><span>${ic('alert',16)} <b>지금은 이 제안을 보낼 수 없어요</b><br>${esc(sh.replace(/^코인이 부족해서 제안을 보낼 수 없어요 · /,''))}</span></div><button class="btn line sm" data-act="go" data-v="archBuy" style="width:100%;margin-top:6px">코인 충전하러 가기</button>`:''; })()}`}
     <p class="help" style="text-align:center">${SY.on?`제안은 고객의 '받은 제안' 화면에 바로 보여요${notifyOn()?' · 고객에게 문자 알림도 가요':''}.`:`고객에게 '제안 도착' 알림이 가요.`} 고객이 제안을 열어보고 '상담하기'를 누른 경우에만 서로 연락처·명함이 공개돼요. ${coinRule(coin)} (시연 · 실제 발송은 서버 연결 후)</p></main>`;
 }
 function lbxOpen(list, i){ list=list.filter(Boolean); if(!list.length) return; let cur=Math.max(0,Math.min(list.length-1,i)); const old=document.querySelector('.lbx'); if(old) old.remove();
