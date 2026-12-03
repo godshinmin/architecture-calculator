@@ -1916,7 +1916,7 @@ function syDiff(){ const sh=SY.sh, now=Date.now(), out={leads:[], partners:[], m
   ['apps','adminReq','admins','buys'].forEach(k=>{ const cur=DB[k]||[], old=sh.M[k], up=[], del=[], ids={}; cur.forEach(x=>{ ids[x.id]=1; if(old[x.id]!==JSON.stringify(x)) up.push(x); }); Object.keys(old).forEach(id=>{ if(!ids[id]) del.push(id); }); if(up.length||del.length){ out.misc[k]={up, del}; n++; } });
   const ga=[...DB.grants].map(String).filter(g=>!sh.G.has(g)); if(ga.length){ out.misc.grants={add:ga}; n++; }
   const ms={}; Object.keys(DB.members||{}).forEach(pid=>{ if(JSON.stringify(DB.members[pid])!==sh.MB[pid]) ms[pid]=DB.members[pid]; }); if(Object.keys(ms).length){ out.misc.members={set:ms}; n++; }
-  if(JSON.stringify(DB.notify||null)!==sh.NT){ out.misc.notify=DB.notify||{on:false}; n++; }
+  if(DB.notify&&S.adm&&S.adm.ok&&JSON.stringify(DB.notify)!==sh.NT){ out.misc.notify=DB.notify; n++; } /* 알림 스위치는 관리자가 바꿨을 때만 서버로 보낸다 (값이 비어 있는 기기가 '꺼짐'으로 덮어쓰지 않게) */
   out.n=n; return out; }
 function syApply(st, pre){ SY.applying=true; try{
   const curL={}; DB.leads.forEach(l=>{ curL[l.id]=l; }); const nextL=[];
@@ -1929,7 +1929,7 @@ function syApply(st, pre){ SY.applying=true; try{
     nextP.push(o); });
   Object.keys(curP).forEach(id=>{ if(!pre.P[id]) nextP.push(curP[id]); });
   DB.partners.length=0; nextP.forEach(p=>DB.partners.push(p));
-  if(syMisc()===pre.M){ const m=st.misc||{}; DB.apps=m.apps||[]; DB.adminReq=m.adminReq||[]; DB.admins=m.admins||[]; DB.buys=m.buys||[]; DB.members=m.members||{}; DB.notify=m.notify||null; }
+  if(syMisc()===pre.M){ const m=st.misc||{}; DB.apps=m.apps||[]; DB.adminReq=m.adminReq||[]; DB.admins=m.admins||[]; DB.buys=m.buys||[]; DB.members=m.members||{}; DB.notify=m.notify||null; } else if(!(S.adm&&S.adm.ok)){ DB.notify=(st.misc&&st.misc.notify)||null; }
   DB.grants=new Set([...(st.misc.grants||[]).map(String), ...[...DB.grants].map(String)]);
   SY.sh=syShadow(st); const changed=SY.v!==st.v; SY.v=st.v;
   if(S.partner&&!DB.partners.some(p=>p.id===S.partner.id&&p.on)){ S.partner=null; try{ localStorage.removeItem('kon_psess'); }catch(e){} }
@@ -2612,9 +2612,9 @@ function vPitches(){
       ${r.noPrice?'':rtBar(r.lo,r.hi,p.lo,p.hi)}
       ${(p.items||[]).length?`<table class="it3"><thead><tr><th>항목</th><th>금액</th><th>비고</th></tr></thead><tbody>${p.items.map(i=>`<tr><td>${esc(i.n)}</td><td class="n">${man(i.amt)}원</td><td>${i.extra?'별도·추가':'포함'}</td></tr>`).join('')}</tbody></table>`:''}${p.x?`<dl class="cond" style="margin-top:10px">${[['업무 범위',p.x.scope],['현장 확인',p.x.visit],['필요한 추가 자료',p.x.need],['제외 업무',p.x.excl]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`:''}<p class="pc-cm">"${esc(p.comment||'')}"</p>${p.reason?`<p class="help" style="margin:0">가격 차이 사유 · ${esc(p.reason)}</p>`:''}
       ${p.chosen?`<div class="bizcard"><div class="bc-top">${pav(pa,40)}<div><b>${esc(pa.name)}</b><small>대표 ${esc(pa.ceo||'-')} 건축사</small></div><span class="st ok">상담 연결됨</span></div>
-        <dl class="cond" style="margin:10px 0"><dt>소재지</dt><dd>${esc(pa.office||'-')}</dd><dt>상담</dt><dd>카카오톡으로만 진행</dd></dl>
-        ${ktalkUrl(pa)?`<a class="btn sm kbtn" href="${esc(ktalkUrl(pa))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none">카카오톡으로 상담하기</a>`:(SY.on?`<div class="note ok" style="margin:0"><span>${ic('check',16,2.5)} <b>상담 신청이 전달됐어요</b><br><small>사무소에서 남기신 연락처로 곧 연락드려요</small></span></div>`:`<button class="btn sm kbtn" data-act="toast" data-m="사무소 카카오톡 채널로 연결돼요 (시연)" style="width:100%">카카오톡으로 상담하기</button>`)}
-        <p class="help" style="margin:8px 0 0">✓ 이 사무소에 고객님 이름·연락처 열람 권한이 생겼어요 (시연 · 실제 카톡 발송은 서버 연결 후).</p></div>`
+        <dl class="cond" style="margin:10px 0"><dt>소재지</dt><dd>${esc(pa.office||pa.region||'-')}</dd>${SY.on&&mobileOk(pa.phone)?`<dt>전화</dt><dd><a href="tel:${esc(String(pa.phone).replace(/\D/g,''))}" style="font-weight:800;color:var(--p)">${esc(pa.phone)}</a></dd>`:`<dt>상담</dt><dd>${SY.on?'사무소에서 연락드려요':'카카오톡으로만 진행'}</dd>`}</dl>
+        ${ktalkUrl(pa)?`<a class="btn sm kbtn" href="${esc(ktalkUrl(pa))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none">카카오톡으로 상담하기</a>`:(SY.on?`<div class="note ok" style="margin:0"><span>${ic('check',16,2.5)} <b>상담 신청이 전달됐어요</b><br><small>사무소에서 남기신 연락처로 곧 연락드려요${mobileOk(pa.phone)?' · 먼저 전화하셔도 돼요':''}</small></span></div>${mobileOk(pa.phone)?`<a class="btn sm" href="tel:${esc(String(pa.phone).replace(/\D/g,''))}" style="width:100%;text-decoration:none;margin-top:8px">${ic('phone',16)} 사무소에 전화하기</a>`:''}`:`<button class="btn sm kbtn" data-act="toast" data-m="사무소 카카오톡 채널로 연결돼요 (시연)" style="width:100%">카카오톡으로 상담하기</button>`)}
+        <p class="help" style="margin:8px 0 0">✓ 이 사무소에만 고객님 이름·연락처가 공개됐어요${SY.on?'':' (시연 · 실제 카톡 발송은 서버 연결 후)'}.</p></div>`
       :l.ended?`<div style="font-size:12px;color:var(--muted)">${esc(p.opened)} 열어봄 · 종료된 요청이라 상담을 새로 선택할 수 없어요</div>`:`<div style="font-size:12px;color:var(--muted)">${esc(p.opened)} 열어봄 · 아직 연락처는 전달되지 않았어요</div><button class="btn acc sm" data-act="choosePitch" data-p="${esc(p.id)}">이 사무소와 상담하기</button><p class="help" style="margin:-4px 0 0;text-align:center">누르면 이 사무소에만 이름·연락처가 공개되고 알림이 가요</p>`}
     </article>`; };
   return header({title:'받은 제안'}) + `<main class="wrap view">
@@ -3597,7 +3597,7 @@ document.addEventListener('click', e=>{
   else if(a==='gapInc'){ S.gapInc=b.dataset.v==='1'; render(); }
   else if(a==='gapK'){ S.gapK=b.dataset.k; const y=window.scrollY; render(); window.scrollTo(0,y); }
   else if(a==='gapApply'){ const kk=b.dataset.k; S.cfg.mult[kk]=+b.dataset.v; S.cfg.multVer=S.cfg.multVer||{}; S.cfg.multVer[kk]=(S.cfg.multVer[kk]||0)+1; saveCfg(); const y=window.scrollY; render(); window.scrollTo(0,y); toast(TYPES[b.dataset.k].name+' 단가를 '+(b.dataset.v>0?'+':'')+b.dataset.v+'%로 바꿨어요 · 운영 설정에도 반영'); }
-  else if(a==='choosePitch'){ const res=custChoose(b.dataset.p); const y=window.scrollY; render(); window.scrollTo(0,y); toast(res.ok?'상담을 요청했어요 · 이 사무소에만 연락처가 공개돼요 (시연)':res.err); }
+  else if(a==='choosePitch'){ const res=custChoose(b.dataset.p); const y=window.scrollY; render(); window.scrollTo(0,y); toast(res.ok?'상담을 요청했어요 · 이 사무소에만 연락처가 공개돼요'+(SY.on?'':' (시연)'):res.err); }
   else if(a==='openPitch'){ const res=custOpen(b.dataset.p); const y=window.scrollY; render(); window.scrollTo(0,y); toast(res.ok?'제안을 열었어요 · 상담하기를 눌러야 연락처가 전달돼요':res.err); }
   else if(a==='buySel'){ S.buy=b.dataset.v; const y=window.scrollY; render(); window.scrollTo(0,y); }
   else if(a==='paySel'){ S.pay=b.dataset.v; const y=window.scrollY; render(); window.scrollTo(0,y); }
@@ -3737,6 +3737,7 @@ window.addEventListener('popstate',e=>{ S.palOpen=false; const st=e.state; if(st
   try{ const mh=location.hash.match(/^#req=([A-Za-z0-9_]{1,40})$/); if(mh){ S.view='archPitch'; S.akId=mh[1]; if(!S.partner) S.pendingReq=mh[1]; } }catch(_){}
   pushRoute(true); })();
 /* 카카오 로그인(실제): 서버에 키가 등록돼 있을 때만 켜짐. 없으면 기존 화면 그대로 */
+function mobileOk(p){ return /^01[016789]\d{7,8}$/.test(String(p||'').replace(/\D/g,'')); }
 function kkidGet(){ try{ return localStorage.getItem('kon_kkid')||''; }catch(e){ return ''; } }
 function kkidSet(v){ try{ localStorage.setItem('kon_kkid', String(v||'')); }catch(e){} }
 function kakaoGo(intent){ try{ saveDraft(); sessionStorage.setItem('kon_kk_intent', intent); sessionStorage.setItem('kon_kk_view', S.view||''); }catch(e){} location.href='/api/kakao/start'; }
