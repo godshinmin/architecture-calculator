@@ -297,7 +297,9 @@ async function push(store, body, origin) {
     return withLock(store, async () => {
         const inL = (Array.isArray(body.leads) ? body.leads : []).filter(x => x && x.id != null).slice(0, 200);
         const inP = (Array.isArray(body.partners) ? body.partners : []).filter(x => x && (x.id != null || (x.rec && x.rec.id != null))).slice(0, 200);
-        const refunds = [], events = [];
+        const refunds = [], events = [], denied = [];
+        // 관리자만 할 수 있는 변경(사무소 등록·삭제, 코인 충전, 권한 열고 닫기, 가입 승인, 구매 확인·환불, 알림 스위치)은 관리자 비밀번호가 함께 올 때만 반영한다
+        const isAdmin = !!process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD;
         if (inL.length) {
             const cur = await hget(store, K.L, inL.map(x => x.id));
             const args = ['HSET', K.L];
@@ -311,7 +313,7 @@ async function push(store, body, origin) {
         }
         // 사무소: 보낸 것 + 반환 대상
         const pOps = {};
-        inP.forEach(x => { const rec = x.rec || null, id = String(rec ? rec.id : x.id); pOps[id] = { rec, d: Object.assign({}, x.d || {}) }; });
+        inP.forEach(x => { const rec = x.rec || null, id = String(rec ? rec.id : x.id); const d = Object.assign({}, x.d || {}); if (!isAdmin && +d.credit > 0) { d.credit = 0; denied.push('코인 충전'); } pOps[id] = { rec, d }; });
         refunds.forEach(r => { const o = pOps[r.pid] || (pOps[r.pid] = { rec: null, d: {} }); o.d.credit = (+o.d.credit || 0) + r.n; o.d.sent = (+o.d.sent || 0) - 1; });
         const pids = Object.keys(pOps);
         if (pids.length) {
@@ -320,6 +322,11 @@ async function push(store, body, origin) {
             pids.forEach(id => {
                 const st = cur[id], op = pOps[id];
                 if (!st && !op.rec) return;
+                if (!isAdmin) {
+                    if (!st) { denied.push('사무소 등록'); return; }
+                    if (op.rec && op.rec._del) { denied.push('사무소 삭제'); op.rec = null; }
+                    if (op.rec) { ['on', 'code', 'own'].forEach(k => { if (st[k] !== undefined && op.rec[k] !== st[k]) { op.rec[k] = st[k]; denied.push('사무소 권한·코드'); } }); if (op.rec.credit !== undefined && typeof op.rec.credit !== typeof st.credit) { op.rec.credit = st.credit; denied.push('코인 방식'); } }
+                }
                 args.push(id, JSON.stringify(mergePartner(st, op.rec, op.d)));
             });
             if (args.length > 2) await store.call(args);
@@ -327,6 +334,13 @@ async function push(store, body, origin) {
         const always = [];
         if (body.misc && typeof body.misc === 'object') {
             const prevM = parse(await store.call(['GET', K.M])) || {};
+            if (!isAdmin) {
+                const mm = body.misc;
+                if (mm.notify) { delete mm.notify; denied.push('알림 스위치'); }
+                if (mm.apps) { const n0 = (mm.apps.up || []).length; mm.apps.up = (mm.apps.up || []).filter(a => { if (!a || a.id == null) return false; const old = (prevM.apps || []).find(x => String(x.id) === String(a.id)); return old ? (old.status === a.status && String(old.pid || '') === String(a.pid || '')) : a.status === '신규'; }); if (mm.apps.up.length !== n0 || (mm.apps.del || []).length) denied.push('가입 문의 처리'); mm.apps.del = []; }
+                if (mm.buys) { const n0 = (mm.buys.up || []).length; mm.buys.up = (mm.buys.up || []).filter(x => x && x.id != null && x.st === '대기' && !(prevM.buys || []).some(y => String(y.id) === String(x.id))); if (mm.buys.up.length !== n0 || (mm.buys.del || []).length) denied.push('구매 신청 처리'); mm.buys.del = []; }
+                if (mm.admins) { delete mm.admins; denied.push('관리자 목록'); }
+            }
             const up = (body.misc.apps && Array.isArray(body.misc.apps.up)) ? body.misc.apps.up : [];
             up.forEach(a => { if (!a || a.id == null) return; const old = (prevM.apps || []).find(x => String(x.id) === String(a.id)); if ((a.status === '승인' || a.status === '반려') && (!old || old.status !== a.status)) always.push({ t: 'app', app: a }); });
             const bu = (body.misc.buys && Array.isArray(body.misc.buys.up)) ? body.misc.buys.up : [];
@@ -337,6 +351,7 @@ async function push(store, body, origin) {
         }
         await store.call(['INCR', K.V]);
         const all = await readAll(store);
+        if (denied.length) all.denied = [...new Set(denied)];
         const on = !(all.misc && all.misc.notify && all.misc.notify.on === false); // 기본값: 켜짐
         const evs = always.concat(on ? events : []);
         if (events.length && !on) await smsLog(store, { t: '건너뜀', why: '문자 알림이 꺼져 있음', n: events.length });

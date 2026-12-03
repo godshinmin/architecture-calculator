@@ -1937,10 +1937,11 @@ function syApply(st, pre){ SY.applying=true; try{
 async function sySync(){ if(!SY.on) return; if(SY.busy){ SY.again=true; return; } SY.busy=true; SY.again=false; const was=SY.err;
   try{ let r, d=null; const first=!SY.sh;
     if(!first) d=syDiff(); const pre=sySnap();
-    if(d&&d.n) r=await fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'push', leads:d.leads, partners:d.partners, misc:d.misc})});
+    if(d&&d.n) r=await fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({a:'push', leads:d.leads, partners:d.partners, misc:d.misc}, (S.adm&&S.adm.ok&&S.adm.pw)?{pw:S.adm.pw}:{}))});
     else r=await fetch('/api/kon?a=pull'+(first||SY.v==null?'':'&v='+SY.v));
     const j=await r.json(); if(!r.ok||!j.ok) throw new Error(j.error||('서버 오류 '+r.status));
     SY.err=''; SY.okAt=Date.now(); let ch=false; if(!j.same) ch=syApply(j, pre);
+    if(j.denied&&j.denied.length&&S.adm&&S.adm.ok&&(!SY.denyAt||Date.now()-SY.denyAt>15000)){ SY.denyAt=Date.now(); setTimeout(()=>toast('저장되지 않은 관리자 작업이 있어요 ('+j.denied.join(', ')+') · 관리자에서 로그아웃 후 다시 로그인해 주세요'),200); }
     if(first){ SY.ready=true; try{ localStorage.setItem('kon_sync','1'); }catch(e){} ch=true; codeTry(); kkOfficeTry(); kkFindTry(); if(S._pv){ if(S.partner&&S.view==='archLogin'){ S.view=S._pv; S.pendingReq=null; pushRoute(true); } S._pv=null; } if(S.partner&&!S.custView&&S.view==='home'){ S.view='archList'; pushRoute(true); } }
     const ae=document.activeElement, typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
     if((ch||was)&&!typing){ const y=window.scrollY; render(); window.scrollTo(0,y); } else if(ch){ SY.stale=true; }

@@ -9,7 +9,8 @@ const crypto = require('crypto');
 
 module.exports = async function handler(req, res) {
     // CORS
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    // 다른 사이트에서 이 주소로 문자를 보내지 못하게 한다 (같은 사이트의 화면에서만 호출)
+    { const o = String(req.headers.origin || ''), h = String(req.headers['x-forwarded-host'] || req.headers.host || ''); if (o && h && o.replace(/^https?:\/\//, '') !== h) return res.status(403).json({ error: '허용되지 않은 요청입니다.' }); }
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     if (req.method === 'OPTIONS') return res.status(200).end();
@@ -61,6 +62,22 @@ module.exports = async function handler(req, res) {
         recipients = [{ to: cleanPhone }];
     }
     if (String(message).length > 1000) return res.status(400).json({error: '메시지가 너무 깁니다.'});
+    // 정해진 안내문만 보낸다: 고객용은 계산기 접수 안내, 관리자용은 신규 견적 알림. 그 밖의 내용은 보내지 않는다.
+    { const m = String(message);
+      const okCust = !notifyAdmins && m.startsWith('[디바이엠건축사사무소]\n건축 인허가 계산기\n') && m.includes('검토 요청이 완료되었습니다') && m.length <= 700 && !/https?:\/\//i.test(m);
+      const okAdm = !!notifyAdmins && m.startsWith('[신규 견적 요청]\n');
+      if (!okCust && !okAdm) return res.status(400).json({ error: '보낼 수 없는 내용입니다.' }); }
+    // 발송 한도: 번호당 1시간 3건, 전체 1시간 60건 (저장소가 없으면 한도 검사 없이 진행)
+    try {
+        const ku = process.env.KV_REST_API_URL, kt = process.env.KV_REST_API_TOKEN;
+        if (ku && kt) {
+            const hour = new Date().toISOString().slice(0, 13);
+            const kv = async (cmd) => { const r = await fetch(ku, { method: 'POST', headers: { Authorization: 'Bearer ' + kt, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) }); const j = await r.json(); return j && j.result; };
+            const g = +(await kv(['INCR', 'calc:sms:' + hour])) || 0; if (g === 1) await kv(['EXPIRE', 'calc:sms:' + hour, '7200']);
+            if (g > 60) return res.status(429).json({ error: '잠시 후 다시 시도해 주세요.' });
+            if (!notifyAdmins) { const k = 'calc:sms:' + hour + ':' + recipients[0].to; const n = +(await kv(['INCR', k])) || 0; if (n === 1) await kv(['EXPIRE', k, '7200']); if (n > 3) return res.status(429).json({ error: '같은 번호로 너무 많이 요청했습니다.' }); }
+        }
+    } catch (e) { /* 한도 검사 실패는 발송을 막지 않는다 */ }
 
     // 서명 생성 (HMAC-SHA256)
     const timestamp = Date.now().toString();
