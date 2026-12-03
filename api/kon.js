@@ -52,6 +52,7 @@ function mergeLead(stored, inc, refunds, ev) {
             const was = sp.find(x => x.id === p.id);
             if (!was) ev.push({ t: 'prop', lead: o, prop: p });
             else if (!was.chosen && p.chosen) ev.push({ t: 'chosen', lead: o, prop: p });
+            else if (!was.opened && p.opened && !p.chosen) ev.push({ t: 'opened', lead: o, prop: p });
         });
     }
     // 기록: 합집합 (저장된 순서 유지 + 새 줄 뒤에)
@@ -114,7 +115,7 @@ function mergeMisc(m, ops) {
     m.grants = [...g];
     m.members = m.members && typeof m.members === 'object' ? m.members : {};
     if (ops && ops.members && ops.members.set) Object.keys(ops.members.set).forEach(pid => { m.members[pid] = ops.members.set[pid]; });
-    if (ops && ops.notify) m.notify = { on: !!ops.notify.on };
+    if (ops && ops.notify) m.notify = { on: !!ops.notify.on, kk: ops.notify.kk !== false };
     return m;
 }
 
@@ -218,6 +219,7 @@ async function sendKakao(store, m) {
         const body = { plusFriendId: c.ch, templateCode: code, messages: m.to.map(to => Object.assign({ countryCode: '82', to, content }, buttons.length ? { buttons } : {}, fo)) };
         const r = await (module.exports._ncp || ncpCall)('POST', '/alimtalk/v2/services/' + c.sid + '/messages', body);
         if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error('NCP ' + r.status + ' ' + tx.slice(0, 140)); }
+        try { const j = await r.json(); sendKakao.rid = String((j && j.requestId) || ''); } catch (e) { /* 요청번호 없이도 발송은 됨 */ }
         return m.to.length;
     } catch (e) { sendKakao.last = String(e && e.message); console.error('알림톡 발송 실패 → 문자로 대체:', sendKakao.last); return -1; }
 }
@@ -226,15 +228,32 @@ async function sendAll(store, list) {
     let sent = 0;
     for (const m of list) {
         sendKakao.last = ''; sendSms.last = '';
-        let n = module.exports._sms && !module.exports._ncp ? -1 : await sendKakao(store, m), via = '알림톡';
+        sendKakao.rid = '';
+        let n = sendAll.noKk || (module.exports._sms && !module.exports._ncp) ? -1 : await sendKakao(store, m), via = '알림톡';
         const kerr = sendKakao.last;
         if (n < 0) { via = '문자'; n = await (module.exports._sms || sendSms)([m]); }
         sent += n;
-        await smsLog(store, { t: (m.kind || '알림') + ' · ' + via, to: m.to.map(maskP).join(', '), ok: via === '알림톡' ? true : !sendSms.last, why: via === '알림톡' ? '' : ((kerr ? '알림톡 실패(' + kerr + ') → 문자 ' : '') + (sendSms.last || '')) });
+        await smsLog(store, { t: (m.kind || '알림') + ' · ' + via, to: m.to.map(maskP).join(', '), ok: via === '알림톡' ? true : !sendSms.last, rid: via === '알림톡' ? (sendKakao.rid || '') : '', why: via === '알림톡' ? '' : ((kerr ? '알림톡 실패(' + kerr + ') → 문자 ' : '') + (sendSms.last || '')) });
     }
     return sent;
 }
 
+// 알림톡이 실제로 도착했는지 NCP에 물어본다 (접수는 됐지만 카카오에서 실패하는 경우를 잡기 위함)
+async function kkResult(rid) {
+    try {
+        const c = kkConf(), call = module.exports._ncp || ncpCall;
+        const r = await call('GET', '/alimtalk/v2/services/' + c.sid + '/messages?requestId=' + encodeURIComponent(rid));
+        if (!r.ok) return '결과 조회 실패 (' + r.status + ')';
+        const j = await r.json(), m = (j.messages || [])[0];
+        if (!m) return '결과 없음';
+        let out = '접수: ' + String(m.requestStatusDesc || m.requestStatusName || '-');
+        if (m.messageId) {
+            const r2 = await call('GET', '/alimtalk/v2/services/' + c.sid + '/messages/' + encodeURIComponent(m.messageId));
+            if (r2.ok) { const d = await r2.json(); out += ' · 도착: ' + String(d.messageStatusDesc || d.messageStatusName || '-'); if (d.failover && (d.failover.statusName || d.failover.statusDesc)) out += ' · 문자 대체: ' + String(d.failover.statusDesc || d.failover.statusName); }
+        }
+        return out.slice(0, 200);
+    } catch (e) { return '결과 조회 오류'; }
+}
 const maskP = (p) => String(p).replace(/^(\d{3})\d+(\d{4})$/, '$1-****-$2');
 async function smsLog(store, o) { try { o.at = kst(Date.now()); await store.call(['LPUSH', 'kon:smslog', JSON.stringify(o)]); await store.call(['LTRIM', 'kon:smslog', '0', '29']); } catch (e) { /* 기록 실패는 무시 */ } }
 
@@ -253,6 +272,10 @@ function buildSms(events, partners, origin) {
         } else if (e.t === 'chosen') {
             const pa = partners.find(p => p && String(p.id) === String(e.prop.partnerId)), to = pa && !pa.smsOff ? mobile(pa.phone) : '';
             if (to) out.push({ kind: '상담 신청→사무소', to: [to], vars: V(e.lead), text: '[건축ON] 고객이 귀사 제안에 상담을 신청했어요.\n' + what(e.lead) + '\n사무소 로그인 > 내 현황에서 고객 연락처를 확인해 주세요.\n' + origin + '/' });
+        }
+        else if (e.t === 'opened') {
+            const pa = partners.find(p => p && String(p.id) === String(e.prop.partnerId)), to = pa && !pa.smsOff ? mobile(pa.phone) : '';
+            if (to) out.push({ kind: '제안 열람→사무소', to: [to], text: '[건축ON] 고객이 귀사 제안을 열어봤어요.\n' + what(e.lead) + '\n상담을 신청하면 다시 알려드려요.\n' + origin + '/' });
         }
         else if (e.t === 'app') {
             const a = e.app, to = mobile(a.phone), nm = String(a.office || '사무소').slice(0, 30);
@@ -314,9 +337,9 @@ async function push(store, body, origin) {
                 const n = +(await store.call(['INCR', hour])) || 0;
                 if (n === 1) await store.call(['EXPIRE', hour, '7200']);
                 const list = buildSms(evs, all.partners, origin);
-                if (!list.length) await smsLog(store, { t: '건너뜀', why: '받을 번호 없음 (' + evs.map(e => e.t === 'lead' ? '새 요청: 번호 등록된 사무소 없음' : e.t === 'prop' ? '제안 도착: 고객 번호 형식 오류' : e.t === 'chosen' ? '상담 신청: 사무소 번호 없음' : '가입 결과: 신청자 번호 오류').join(', ') + ')' });
+                if (!list.length) await smsLog(store, { t: '건너뜀', why: '받을 번호 없음 (' + evs.map(e => e.t === 'lead' ? '새 요청: 번호 등록된 사무소 없음' : e.t === 'prop' ? '제안 도착: 고객 번호 형식 오류' : e.t === 'chosen' ? '상담 신청: 사무소 번호 없음' : e.t === 'opened' ? '제안 열람: 사무소 번호 없음' : '가입 결과: 신청자 번호 오류').join(', ') + ')' });
                 else if (n > 400) await smsLog(store, { t: '건너뜀', why: '시간당 발송 한도 초과' });
-                else { all.sms = await sendAll(store, list); }
+                else { sendAll.noKk = !!(all.misc && all.misc.notify && all.misc.notify.kk === false); all.sms = await sendAll(store, list); }
             } catch (e) { console.error('알림 처리 오류:', e && e.message); }
         }
         return all;
@@ -402,7 +425,7 @@ async function handler(req, res, storeOverride) {
                 const pw = process.env.ADMIN_PASSWORD;
                 if (!pw) return res.status(500).json({ ok: false, error: 'ADMIN_PASSWORD 미설정' });
                 if (String(body.password || '') !== pw) { await new Promise(r => setTimeout(r, 800)); return res.status(401).json({ ok: false, error: '비밀번호가 올바르지 않습니다.' }); }
-                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); return res.status(200).json({ ok: true, log: (Array.isArray(L) ? L : []).map(parse).filter(Boolean), kakao: { on: kkOn(), tpl: Object.keys(KK_TPL).filter(kd => !!kkEnv(KK_TPL[kd])) } }); }
+                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); const log = (Array.isArray(L) ? L : []).map(parse).filter(Boolean); await Promise.all(log.filter(x => x.rid).slice(0, 8).map(async x => { x.res = await kkResult(x.rid); })); return res.status(200).json({ ok: true, log, kakao: { on: kkOn(), tpl: Object.keys(KK_TPL).filter(kd => !!kkEnv(KK_TPL[kd])) } }); }
                 if (body.a === 'smstest') {
                     const to = mobile(body.phone);
                     if (!to) return res.status(400).json({ ok: false, error: '휴대폰 번호를 정확히 입력해 주세요.' });
