@@ -115,7 +115,7 @@ function mergeMisc(m, ops) {
     m.grants = [...g];
     m.members = m.members && typeof m.members === 'object' ? m.members : {};
     if (ops && ops.members && ops.members.set) Object.keys(ops.members.set).forEach(pid => { m.members[pid] = ops.members.set[pid]; });
-    if (ops && ops.notify) m.notify = { on: !!ops.notify.on, kk: ops.notify.kk !== false };
+    if (ops && ops.notify) m.notify = { on: !!ops.notify.on, kk: ops.notify.kk === true };
     return m;
 }
 
@@ -273,6 +273,12 @@ function buildSms(events, partners, origin) {
             const pa = partners.find(p => p && String(p.id) === String(e.prop.partnerId)), to = pa && !pa.smsOff ? mobile(pa.phone) : '';
             if (to) out.push({ kind: '상담 신청→사무소', to: [to], vars: V(e.lead), text: '[건축ON] 고객이 귀사 제안에 상담을 신청했어요.\n' + what(e.lead) + '\n사무소 로그인 > 내 현황에서 고객 연락처를 확인해 주세요.\n' + origin + '/' });
         }
+        else if (e.t === 'buy' || e.t === 'appnew') {
+            const to = [...new Set(String(process.env.ADMIN_PHONES || '').split(',').map(mobile).filter(Boolean))].slice(0, 5);
+            if (!to.length) return;
+            if (e.t === 'buy') { const pa = partners.find(p => p && String(p.id) === String(e.buy.pid)); out.push({ kind: '구매 신청→관리자', to, text: '[건축ON 관리자] 코인 구매 신청\n' + String((pa && pa.name) || '사무소').slice(0, 30) + ' · ' + String(e.buy.name || '').slice(0, 12) + ' · ' + (Number(e.buy.total) || 0).toLocaleString('ko-KR') + '원 (' + (e.buy.pay === 'bank' ? '계좌이체' : '카드') + ')\n관리자 > 파트너에서 확인해 주세요.' }); }
+            else out.push({ kind: '가입 문의→관리자', to, text: '[건축ON 관리자] 새 가입 문의\n' + String(e.app.office || '').slice(0, 30) + ' · ' + String(e.app.ceo || '').slice(0, 12) + '\n관리자 > 파트너에서 승인해 주세요.' });
+        }
         else if (e.t === 'opened') {
             const pa = partners.find(p => p && String(p.id) === String(e.prop.partnerId)), to = pa && !pa.smsOff ? mobile(pa.phone) : '';
             if (to) out.push({ kind: '제안 열람→사무소', to: [to], text: '[건축ON] 고객이 귀사 제안을 열어봤어요.\n' + what(e.lead) + '\n상담을 신청하면 다시 알려드려요.\n' + origin + '/' });
@@ -323,6 +329,9 @@ async function push(store, body, origin) {
             const prevM = parse(await store.call(['GET', K.M])) || {};
             const up = (body.misc.apps && Array.isArray(body.misc.apps.up)) ? body.misc.apps.up : [];
             up.forEach(a => { if (!a || a.id == null) return; const old = (prevM.apps || []).find(x => String(x.id) === String(a.id)); if ((a.status === '승인' || a.status === '반려') && (!old || old.status !== a.status)) always.push({ t: 'app', app: a }); });
+            const bu = (body.misc.buys && Array.isArray(body.misc.buys.up)) ? body.misc.buys.up : [];
+            bu.forEach(x => { if (x && x.id != null && x.st === '대기' && !(prevM.buys || []).some(y => String(y.id) === String(x.id))) always.push({ t: 'buy', buy: x }); });
+            up.forEach(a => { if (a && a.id != null && a.status === '신규' && !(prevM.apps || []).some(y => String(y.id) === String(a.id))) always.push({ t: 'appnew', app: a }); });
             const m = mergeMisc(prevM, body.misc);
             await store.call(['SET', K.M, JSON.stringify(m)]);
         }
@@ -337,9 +346,9 @@ async function push(store, body, origin) {
                 const n = +(await store.call(['INCR', hour])) || 0;
                 if (n === 1) await store.call(['EXPIRE', hour, '7200']);
                 const list = buildSms(evs, all.partners, origin);
-                if (!list.length) await smsLog(store, { t: '건너뜀', why: '받을 번호 없음 (' + evs.map(e => e.t === 'lead' ? '새 요청: 번호 등록된 사무소 없음' : e.t === 'prop' ? '제안 도착: 고객 번호 형식 오류' : e.t === 'chosen' ? '상담 신청: 사무소 번호 없음' : e.t === 'opened' ? '제안 열람: 사무소 번호 없음' : '가입 결과: 신청자 번호 오류').join(', ') + ')' });
+                if (!list.length) await smsLog(store, { t: '건너뜀', why: '받을 번호 없음 (' + evs.map(e => e.t === 'lead' ? '새 요청: 번호 등록된 사무소 없음' : e.t === 'prop' ? '제안 도착: 고객 번호 형식 오류' : e.t === 'chosen' ? '상담 신청: 사무소 번호 없음' : e.t === 'opened' ? '제안 열람: 사무소 번호 없음' : (e.t === 'buy' || e.t === 'appnew') ? '관리자 알림: ADMIN_PHONES 미설정' : '가입 결과: 신청자 번호 오류').join(', ') + ')' });
                 else if (n > 400) await smsLog(store, { t: '건너뜀', why: '시간당 발송 한도 초과' });
-                else { sendAll.noKk = !!(all.misc && all.misc.notify && all.misc.notify.kk === false); all.sms = await sendAll(store, list); }
+                else { sendAll.noKk = !(all.misc && all.misc.notify && all.misc.notify.kk === true); /* 알림톡은 관리자가 켰을 때만. 기본은 문자 */ all.sms = await sendAll(store, list); }
             } catch (e) { console.error('알림 처리 오류:', e && e.message); }
         }
         return all;
