@@ -145,7 +145,7 @@ export default async function middleware(request: Request): Promise<Response> {
         문자발송: has('NCP_ACCESS_KEY') && has('NCP_SECRET_KEY') && has('NCP_SERVICE_ID') && has('NCP_SENDER'),
         공용저장소: has('KV_REST_API_URL') && has('KV_REST_API_TOKEN'),
         카카오로그인: has('KAKAO_REST_API_KEY') || has('KAKAO_REST_KEY'),
-        카카오알림톡: has('KAKAO_ALIMTALK_SENDER_KEY'),
+        카카오알림톡: has('NCP_ACCESS_KEY') && has('NCP_SECRET_KEY'), // 알림톡은 네이버 클라우드 키로 발송 (템플릿 검수 상태는 관리자 > 파트너 > 알림 발송 기록에서 확인)
       });
     }
     return new Response(null, { headers: { 'x-middleware-next': '1' } });

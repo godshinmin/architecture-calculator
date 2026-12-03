@@ -238,6 +238,14 @@ async function sendAll(store, list) {
     return sent;
 }
 
+// 관리자 화면용: 템플릿마다 실제 검수 통과 여부를 확인해서 알려준다 (코드가 입력돼 있다는 것만으로 '연결됨'이라 하지 않는다)
+async function kkStatus(store) {
+    const on = kkOn(), kinds = Object.keys(KK_TPL).filter(kd => !!kkEnv(KK_TPL[kd]));
+    const st = [];
+    if (on) await Promise.all(kinds.map(async kd => { const code = kkEnv(KK_TPL[kd]); try { await kkTemplate(store, code); st.push({ kind: kd, code, ok: true }); } catch (e) { st.push({ kind: kd, code, ok: false, why: String((e && e.message) || e).slice(0, 80) }); } }));
+    st.sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
+    return { on, tpl: on ? st.filter(x => x.ok).map(x => x.kind) : [], st, codes: kinds.length, last: String(sendKakao.last || '').slice(0, 120) };
+}
 // 알림톡이 실제로 도착했는지 NCP에 물어본다 (접수는 됐지만 카카오에서 실패하는 경우를 잡기 위함)
 async function kkResult(rid) {
     try {
@@ -449,7 +457,7 @@ async function handler(req, res, storeOverride) {
                 const pw = process.env.ADMIN_PASSWORD;
                 if (!pw) return res.status(500).json({ ok: false, error: 'ADMIN_PASSWORD 미설정' });
                 if (String(body.password || '') !== pw) { await new Promise(r => setTimeout(r, 800)); return res.status(401).json({ ok: false, error: '비밀번호가 올바르지 않습니다.' }); }
-                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); const log = (Array.isArray(L) ? L : []).map(parse).filter(Boolean); await Promise.all(log.filter(x => x.rid).slice(0, 8).map(async x => { x.res = await kkResult(x.rid); })); return res.status(200).json({ ok: true, log, kakao: { on: kkOn(), tpl: Object.keys(KK_TPL).filter(kd => !!kkEnv(KK_TPL[kd])) } }); }
+                if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); const log = (Array.isArray(L) ? L : []).map(parse).filter(Boolean); await Promise.all(log.filter(x => x.rid).slice(0, 8).map(async x => { x.res = await kkResult(x.rid); })); return res.status(200).json({ ok: true, log, kakao: await kkStatus(store) }); }
                 if (body.a === 'smstest') {
                     const to = mobile(body.phone);
                     if (!to) return res.status(400).json({ ok: false, error: '휴대폰 번호를 정확히 입력해 주세요.' });
@@ -472,5 +480,5 @@ async function handler(req, res, storeOverride) {
 }
 
 module.exports = handler;
-module.exports._kk = { kkFill, sendKakao, sendAll, kkOn };
+module.exports._kk = { kkFill, sendKakao, sendAll, kkOn, kkStatus };
 module.exports._test = { sweep, mergeLead, mergePartner, mergeMisc, push, readAll, buildSms };
