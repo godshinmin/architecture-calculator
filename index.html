@@ -2840,8 +2840,8 @@ function submitRequest(){ const q=S.req; if(!q||q.busy||S._submitting) return; c
     else toast('이전 요청을 저장했어요 (시연)');
   }, 400); }
 function addLeadFrom(snap){ const ex=DB.leads.find(l=>l.idem===snap.idem); if(ex) return ex.id; const id=SY.on?syId():DB.seq++;
-  DB.leads.unshift({id, kid:kkidGet(), idem:snap.idem, bldg:snap.bldg, via:snap.via, tok:snap.tok, at:nowStr(), name:snap.contact.name, phone:snap.contact.phone, type:snap.type, region:snap.region, src:snap.src, kw:snap.kw, sub:snap.sub, std:snap.std, unk:snap.unk, want:true, cap:5, consent:Object.assign({at:nowStr(), ver:'시안 v1'}, snap.consent), selfSum:snap.selfSum, demo:true, photos:snap.photos, addrFull:snap.addrFull||'', note:snap.note, pre:snap.pre||null, brief:snap.brief, stage:'미처리', closed:false, contract:0, props:[],
-    log:[[nowStr(), '시연 요청 저장 (실제 접수·알림 없음)'],[nowStr(), '등록 파트너 전체 '+DB.partners.filter(p=>p.on&&reqMatchesPartner(snap.region,p)).length+'곳에 새 요청 카톡 알림 (시연 · 목록과 같은 기준)']], memo:''});
+  DB.leads.unshift({id, kid:kkidGet(), idem:snap.idem, bldg:snap.bldg, via:snap.via, tok:snap.tok, at:nowStr(), name:snap.contact.name, phone:snap.contact.phone, type:snap.type, region:snap.region, src:snap.src, kw:snap.kw, sub:snap.sub, std:snap.std, unk:snap.unk, want:true, cap:5, consent:Object.assign({at:nowStr(), ver:'시안 v1'}, snap.consent), selfSum:snap.selfSum, demo:!SY.on, photos:snap.photos, addrFull:snap.addrFull||'', note:snap.note, pre:snap.pre||null, brief:snap.brief, stage:'미처리', closed:false, contract:0, props:[],
+    log:[[nowStr(), SY.on?'요청 접수':'시연 요청 저장 (실제 접수·알림 없음)'],[nowStr(), '등록 파트너 전체 '+DB.partners.filter(p=>p.on&&reqMatchesPartner(snap.region,p)).length+'곳에 새 요청 카톡 알림 (시연 · 목록과 같은 기준)']], memo:''});
   return id; }
 function selOf(k){ return S.sel[k]||(S.sel[k]=[]); }
 function bulkBar(k, ids, actions){
@@ -3061,7 +3061,7 @@ function vAdmin(){
     <section class="sec"><h3>${hic('lock')}견적 공개 방식</h3><p class="help">AI 예상 비용은 이름·연락처 없이 바로 보여줘요. 연락처는 '건축사 제안 받기'를 누른 고객에게만 받아요.</p></section>
     <section class="sec"><h3>${hic('coin')}코인 차감 기준</h3><p class="help" style="margin:-4px 0 0">제안 · 상담 시작 각각 ${coinTable().map(([a,c])=>a+' '+c+'코인').join(' · ')} · 1코인 6,000원(부가세 별도)</p></section>
     <section class="sec"><h3>${hic('coin')}업무별 단가 조정 · 노출</h3><p class="help" style="margin:-4px 0 10px">기준가 대비 % 조정 · 끄면 홈에서 숨겨져요</p>
-      ${Object.entries(CATS).map(([ck2,c])=>`<div style="font-size:12.5px;font-weight:800;color:var(--muted);margin:12px 0 4px">${c.name}</div>${Object.entries(TYPES).filter(([k,t])=>t.cat===ck2&&!k.startsWith('unknown')).map(([k,t])=>`<div class="row" style="padding:8px 0;gap:8px"><span style="font-size:18px" aria-hidden="true">${EM[k]}</span><span style="flex:1;min-width:0;font-size:14px;font-weight:700">${t.name}</span>
+      ${Object.entries(CATS).map(([ck2,c])=>`<div style="font-size:12.5px;font-weight:800;color:var(--muted);margin:12px 0 4px">${c.name}</div>${Object.entries(TYPES).filter(([k,t])=>t.cat===ck2&&!k.startsWith('unknown')).map(([k,t])=>`<div class="row" style="padding:8px 0;gap:8px"><span style="font-size:18px" aria-hidden="true">${EM[k]||''}</span><span style="flex:1;min-width:0;font-size:14px;font-weight:700">${t.name}</span>
         <label for="mu-${k}" style="position:absolute;left:-9999px">${t.name} 단가 조정</label><select id="mu-${k}" class="inp" data-cfgmult="${k}" style="width:auto;min-height:36px;padding:0 6px;font-size:13px">${[...new Set([-50,-40,-30,-25,-20,-15,-10,-5,0,5,10,15,20,25,30,40,50,60,80,100,(C2.mult[k]||0)])].sort((a,b)=>a-b).map(v=>`<option value="${v}"${(C2.mult[k]||0)===v?' selected':''}>${v>0?'+':''}${v}%</option>`).join('')}</select>
         <button class="tg2" data-act="cfgHide" data-k="${k}" aria-pressed="${!C2.hide[k]}" aria-label="${t.name} 노출"></button></div>`).join('')}`).join('')}</section>
     <section class="sec"><h3>${hic('doc')}탭 제목 문구</h3>${Object.entries(CATS).map(([k,c])=>`<div class="f"><label class="lbl" for="hh-${k}">${c.name} 탭 설명</label><input id="hh-${k}" class="inp" data-cfghero="${k}" maxlength="80" value="${esc((C2.hero[k]&&C2.hero[k].p)||c.p)}"></div>`).join('')}</section>
@@ -3327,7 +3327,7 @@ AI 예상 범위 ${esc(rangeTxt(f0.brief))}${f0.brief.unk.length?` · 확인 필
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="display:flex;align-items:center;gap:6px;min-width:0"><div class="dots" role="img" aria-label="제안 ${x.n}/5">${Array.from({length:5},(_,i)=>`<i class="${i<x.n?'f':''}"></i>`).join('')}</div><span style="font-size:11.5px;color:var(--muted)">이미 ${x.n}곳 제안 · 최대 5곳</span></div>
       <span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="coin">${cn(b)}코인</span><button class="btn sm" data-act="archPitch" data-id="${esc(x.id)}" style="width:auto;padding:0 16px;min-height:40px;font-size:13px;white-space:nowrap;flex:none">요청서 보기</button></span></div></div></div>`; }).join('')}
     ${pa&&allReqs().some(r=>r.props.some(p=>p.partnerId===pa.id))?`<button class="btn line sm" data-act="pNav" data-v="archDash">내가 보낸 제안은 '내 현황'에서 보기</button>`:''}
-    <p class="help" style="text-align:center">고객 이름·연락처는 고객이 귀사 제안을 열어보고 '상담하기'를 눌렀을 때만 공개돼요. 제안을 보냈거나 고객이 열어봤다는 것만으로는 공개되지 않아요. 코인 규칙: 보낼 때 차감 없음 · 고객 열람 시 1차 · 상담하기 시 2차 차감. (시연 화면 · 실제 알림·발송은 서버 연결 후)</p></main>`+(S.partner?pnav():'');
+    <p class="help" style="text-align:center">고객 이름·연락처는 고객이 귀사 제안을 열어보고 '상담하기'를 눌렀을 때만 공개돼요. 제안을 보냈거나 고객이 열어봤다는 것만으로는 공개되지 않아요. 코인 규칙: 보낼 때 차감 없음 · 고객 열람 시 1차 · 상담하기 시 2차 차감.${SY.on?'':' (시연 화면 · 실제 알림·발송은 서버 연결 후)'}</p></main>`+(S.partner?pnav():'');
 }
 function vArchPitch(){
   const r=findReq(S.akId); if(!r) return errView('요청을 찾을 수 없어요','삭제되었거나 주소가 잘못된 요청이에요. 다른 요청으로 바꿔 보여드리지 않아요.');
