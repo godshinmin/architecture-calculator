@@ -1940,7 +1940,7 @@ async function sySync(){ if(!SY.on) return; if(SY.busy){ SY.again=true; return; 
     else r=await fetch('/api/kon?a=pull'+(first||SY.v==null?'':'&v='+SY.v));
     const j=await r.json(); if(!r.ok||!j.ok) throw new Error(j.error||('서버 오류 '+r.status));
     SY.err=''; SY.okAt=Date.now(); let ch=false; if(!j.same) ch=syApply(j, pre);
-    if(first){ SY.ready=true; try{ localStorage.setItem('kon_sync','1'); }catch(e){} ch=true; codeTry(); kkOfficeTry(); if(S._pv){ if(S.partner&&S.view==='archLogin'){ S.view=S._pv; S.pendingReq=null; pushRoute(true); } S._pv=null; } if(S.partner&&!S.custView&&S.view==='home'){ S.view='archList'; pushRoute(true); } }
+    if(first){ SY.ready=true; try{ localStorage.setItem('kon_sync','1'); }catch(e){} ch=true; codeTry(); kkOfficeTry(); kkFindTry(); if(S._pv){ if(S.partner&&S.view==='archLogin'){ S.view=S._pv; S.pendingReq=null; pushRoute(true); } S._pv=null; } if(S.partner&&!S.custView&&S.view==='home'){ S.view='archList'; pushRoute(true); } }
     const ae=document.activeElement, typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
     if((ch||was)&&!typing){ const y=window.scrollY; render(); window.scrollTo(0,y); } else if(ch){ SY.stale=true; }
   }catch(e){ SY.err=String(e&&e.message||e); if(!was){ const b=document.getElementById('sybar'); if(b){ b.className='sybar bad'; b.textContent='● 서버 연결 안 됨 · 다시 시도 중'; } } }
@@ -1959,6 +1959,10 @@ function pLoginAs(pa){ S.custView=false; try{ sessionStorage.removeItem('kon_cv'
 function kkFindPartner(kid){ kid=String(kid||''); return kid?DB.partners.find(x=>String(x.kid||'')===kid):null; }
 function kkOfficeGo(intent){ if(S.kk){ if(intent==='papply'){ try{ sessionStorage.setItem('kon_app', JSON.stringify(S.app||{})); }catch(e){} } kakaoGo(intent); return; } toast('카카오 로그인 연결 중…'); fetch('/api/kakao/status').then(r=>r.ok?r.json():null).then(j=>{ S.kk=!!(j&&j.on); if(S.kk) kkOfficeGo(intent); else toast('카카오 로그인을 쓸 수 없어요 · 코드로 로그인해 주세요'); }).catch(()=>toast('카카오 로그인에 연결하지 못했어요 · 코드로 로그인해 주세요')); }
 /* 카카오에서 돌아온 사무소 요청(로그인·계정 연결·가입 신청)은 공용 저장소가 준비된 뒤에 처리한다 */
+/* 고객이 카카오로 '내 요청 찾기': 카카오는 전화번호를 주지 않으므로 요청에 남긴 카카오 회원번호로 찾는다 */
+function kkFindTry(){ const id=S.kkFind; if(!id||!SY.ready) return; S.kkFind=null; const L=DB.leads.filter(l=>String(l.kid||'')===id&&!l._del);
+  if(L.length){ S.cust={via:'kakao', name:L[0].name, phone:L[0].phone, kid:id}; S.myReqs=[...new Set((S.myReqs||[]).concat(L.map(l=>l.id)))]; go('pitches',{viewReq:L[0].id},true); toast('카카오 로그인 완료 · 요청 '+L.length+'건'); }
+  else { S.view='find'; S.kkNone=true; pushRoute(true); render(); toast('이 카카오 계정으로 찾은 요청이 없어요 · 전화번호로 한 번만 인증해 주세요'); } }
 function kkOfficeTry(){ const k=S.kkPend; if(!k||!SY.ready) return; S.kkPend=null; try{ sessionStorage.removeItem('kon_kkp'); }catch(e){}
   if(k.intent==='plogin'){ const pa=kkFindPartner(k.id); if(pa&&pa.on){ pLoginAs(pa); return; } S.view='archLogin'; pushRoute(true); render(); toast(pa?'제안 권한이 닫혀 있는 사무소예요 · 건축ON에 문의해주세요':'이 카카오 계정에 연결된 사무소가 없어요 · 코드로 로그인한 뒤 사무소 정보에서 연결해 주세요'); }
   else if(k.intent==='plink'){ const me=activePartner(); if(!me||!S.partner){ S.view='archLogin'; render(); toast('먼저 코드로 로그인해 주세요'); return; } const other=kkFindPartner(k.id); if(other&&other.id!==me.id){ S.view='archSet'; render(); toast('이미 다른 사무소에 연결된 카카오 계정이에요'); return; } me.kid=String(k.id); me.kname=String(k.n||'').slice(0,20); S.view='archSet'; pushRoute(true); render(); toast('카카오 계정을 연결했어요 · 다음부터 카카오로 로그인할 수 있어요'); }
@@ -2524,7 +2528,7 @@ function vFind(){
   return header({title:'내 요청 찾기'}) + `<main class="wrap view">
     <section style="padding-top:4px"><h1 style="font-size:21px;line-height:1.4;font-weight:800">받은 제안을 확인할게요</h1>
       <p class="help" style="font-size:13.5px;margin-top:6px">요청할 때 쓴 카카오 계정이나 전화번호로 찾을 수 있어요. 카톡·문자로 받은 링크가 있으면 그 링크를 눌러도 바로 열려요.</p></section>
-    <button class="btn kakao" data-act="findKakao">${KAKAO_SVG} 카카오로 로그인</button>
+    ${S.kkNone?`<div class="note"><span>${ic('alert',16)} 이 카카오 계정으로 찾은 요청이 없어요. 아래에서 <b>요청할 때 쓴 전화번호로 한 번만 인증</b>하면, 다음부터는 카카오로 바로 열려요.</span></div>`:`<button class="btn kakao" data-act="findKakao">${KAKAO_SVG} 카카오로 로그인</button>`}
     <div class="or"><span>또는 전화번호 인증</span></div>
     <section class="sec">
       <div class="f"><label class="lbl" for="fp">요청할 때 쓴 전화번호</label><div class="addr"><input id="fp" class="inp" type="tel" inputmode="numeric" placeholder="010-0000-0000" value="${esc(f.phone)}"><button data-act="findSend">${f.sent?'다시 받기':'인증번호 받기'}</button></div></div>
@@ -2832,7 +2836,7 @@ function submitRequest(){ const q=S.req; if(!q||q.busy||S._submitting) return; c
     else toast('이전 요청을 저장했어요 (시연)');
   }, 400); }
 function addLeadFrom(snap){ const ex=DB.leads.find(l=>l.idem===snap.idem); if(ex) return ex.id; const id=SY.on?syId():DB.seq++;
-  DB.leads.unshift({id, idem:snap.idem, bldg:snap.bldg, via:snap.via, tok:snap.tok, at:nowStr(), name:snap.contact.name, phone:snap.contact.phone, type:snap.type, region:snap.region, src:snap.src, kw:snap.kw, sub:snap.sub, std:snap.std, unk:snap.unk, want:true, cap:5, consent:Object.assign({at:nowStr(), ver:'시안 v1'}, snap.consent), selfSum:snap.selfSum, demo:true, photos:snap.photos, addrFull:snap.addrFull||'', note:snap.note, pre:snap.pre||null, brief:snap.brief, stage:'미처리', closed:false, contract:0, props:[],
+  DB.leads.unshift({id, kid:kkidGet(), idem:snap.idem, bldg:snap.bldg, via:snap.via, tok:snap.tok, at:nowStr(), name:snap.contact.name, phone:snap.contact.phone, type:snap.type, region:snap.region, src:snap.src, kw:snap.kw, sub:snap.sub, std:snap.std, unk:snap.unk, want:true, cap:5, consent:Object.assign({at:nowStr(), ver:'시안 v1'}, snap.consent), selfSum:snap.selfSum, demo:true, photos:snap.photos, addrFull:snap.addrFull||'', note:snap.note, pre:snap.pre||null, brief:snap.brief, stage:'미처리', closed:false, contract:0, props:[],
     log:[[nowStr(), '시연 요청 저장 (실제 접수·알림 없음)'],[nowStr(), '등록 파트너 전체 '+DB.partners.filter(p=>p.on&&reqMatchesPartner(snap.region,p)).length+'곳에 새 요청 카톡 알림 (시연 · 목록과 같은 기준)']], memo:''});
   return id; }
 function selOf(k){ return S.sel[k]||(S.sel[k]=[]); }
@@ -3532,7 +3536,7 @@ document.addEventListener('click', e=>{
   else if(a==='custLogout'){ S.cust=null; S.myReqs=[]; S.viewReq=null; S.find=null; go('home'); toast('로그아웃했어요 (시연)'); }
   else if(a==='findKakao'){ if(S.kk){ kakaoGo('find'); return; } if(SY.on){ toast('카카오 로그인은 준비 중이에요 · 전화번호로 찾아주세요'); return; } const ph='010-0000-0000'; const ids=DB.leads.filter(l=>l.via==='kakao'||String(l.phone).replace(/\D/g,'')===ph.replace(/\D/g,'')).map(l=>l.id); S.cust={via:'kakao', name:'김건축', phone:ph}; if(!ids.length){ toast('이 카카오 계정으로 접수된 요청이 없어요'); render(); return; } S.myReqs=[...new Set((S.myReqs||[]).concat(ids))]; go('pitches',{viewReq:ids[0]},true); toast('카카오 로그인 완료 (시연)'); }
   else if(a==='findSend'){ const v=((document.getElementById('fp')||{}).value||'').trim(), d=v.replace(/\D/g,''); if(!/^01[016789]\d{7,8}$/.test(d)){ toast('전화번호를 정확히 입력해주세요'); return; } if(SY.on){ toast('인증번호를 보내는 중…'); fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'otp', phone:v})}).then(r=>r.json()).then(j=>{ if(j&&j.ok){ S.find={phone:v, sent:true}; render(); toast('인증번호를 문자로 보냈어요'); const el=document.getElementById('fc'); if(el) el.focus(); } else toast((j&&j.error)||'인증번호를 보내지 못했어요'); }).catch(()=>toast('서버에 연결하지 못했어요')); return; } S.find={phone:v, sent:true}; render(); toast('인증번호를 보냈어요 (시연: 123456)'); const el=document.getElementById('fc'); if(el) el.focus(); }
-  else if(a==='findVerify'){ const c=((document.getElementById('fc')||{}).value||'').trim(); const fin=()=>{ const d=String(S.find&&S.find.phone||'').replace(/\D/g,''); const L=DB.leads.filter(l=>String(l.phone).replace(/\D/g,'')===d); if(!L.length){ toast('이 번호로 접수된 요청이 없어요'); return; } S.cust={via:'phone', name:L[0].name, phone:S.find.phone}; S.myReqs=[...new Set((S.myReqs||[]).concat(L.map(l=>l.id)))]; go('pitches',{viewReq:L[0].id},true); toast('확인됐어요 · 요청 '+L.length+'건');  }; if(SY.on){ fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'otpv', phone:S.find&&S.find.phone, code:c})}).then(r=>r.json()).then(j=>{ if(j&&j.ok) fin(); else toast((j&&j.error)||'인증번호가 맞지 않아요'); }).catch(()=>toast('서버에 연결하지 못했어요')); return; } if(c!=='123456'){ toast('인증번호가 맞지 않아요'); return; } fin(); }
+  else if(a==='findVerify'){ const c=((document.getElementById('fc')||{}).value||'').trim(); const fin=()=>{ const d=String(S.find&&S.find.phone||'').replace(/\D/g,''); const L=DB.leads.filter(l=>String(l.phone).replace(/\D/g,'')===d); if(!L.length){ toast('이 번호로 접수된 요청이 없어요'); return; } S.cust={via:'phone', name:L[0].name, phone:S.find.phone}; const kq=kkidGet(); if(kq) L.forEach(l=>{ if(!l.kid) l.kid=kq; }); S.kkNone=false; S.myReqs=[...new Set((S.myReqs||[]).concat(L.map(l=>l.id)))]; go('pitches',{viewReq:L[0].id},true); toast('확인됐어요 · 요청 '+L.length+'건'+(kq?' · 다음부터는 카카오로 바로 열려요':''));  }; if(SY.on){ fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'otpv', phone:S.find&&S.find.phone, code:c})}).then(r=>r.json()).then(j=>{ if(j&&j.ok) fin(); else toast((j&&j.error)||'인증번호가 맞지 않아요'); }).catch(()=>toast('서버에 연결하지 못했어요')); return; } if(c!=='123456'){ toast('인증번호가 맞지 않아요'); return; } fin(); }
   else if(a==='cap'){ const n=document.getElementById('gn'), ph=document.getElementById('gp'); S.gate=S.gate||{want:'예'}; if(n){ S.gate.name=n.value; S.gate.phone=ph.value; } S.gate.cap=b.dataset.o; const y=window.scrollY; render(); window.scrollTo(0,y); if(b.dataset.more) toast(b.dataset.o==='무제한'?'무제한으로 열었어요 · 건축사에게 무제한 요청으로 표시돼요':'제안을 '+b.dataset.o+'곳까지 받아요'); }
   else if(a==='plogoDel'){ const p=DB.partners.find(x=>x.id===b.dataset.id); delete p.logo; if(SY.on) p.logo=''; savePLogos(); render(); toast('로고를 뺐어요'); }
   else if(a==='unitSet'){ S.unitPy=b.dataset.u==='p'; try{ localStorage.setItem('kon_unit',S.unitPy?'p':'m'); }catch(_){} const y=window.scrollY; render(); window.scrollTo(0,y); }
@@ -3730,6 +3734,8 @@ window.addEventListener('popstate',e=>{ S.palOpen=false; const st=e.state; if(st
   try{ const mh=location.hash.match(/^#req=([A-Za-z0-9_]{1,40})$/); if(mh){ S.view='archPitch'; S.akId=mh[1]; if(!S.partner) S.pendingReq=mh[1]; } }catch(_){}
   pushRoute(true); })();
 /* 카카오 로그인(실제): 서버에 키가 등록돼 있을 때만 켜짐. 없으면 기존 화면 그대로 */
+function kkidGet(){ try{ return localStorage.getItem('kon_kkid')||''; }catch(e){ return ''; } }
+function kkidSet(v){ try{ localStorage.setItem('kon_kkid', String(v||'')); }catch(e){} }
 function kakaoGo(intent){ try{ saveDraft(); sessionStorage.setItem('kon_kk_intent', intent); sessionStorage.setItem('kon_kk_view', S.view||''); }catch(e){} location.href='/api/kakao/start'; }
 /* ===== 용도변경 사전검토 (v108) — 입력 5단계 → 사전검토 리포트 → 건축사 검토·견적 요청 ===== */
 const PC_ST=[['ok','확인됨'],['no','설치 안 됨'],['plan','설치 예정'],['na','해당 없음'],['unk','모름']];
@@ -3913,11 +3919,12 @@ syBoot();
   let u=null; try{ const b64=h.slice(4).replace(/-/g,'+').replace(/_/g,'/'); u=JSON.parse(decodeURIComponent(escape(atob(b64)))); }catch(e){}
   if(!u||!u.id){ back(); return; }
   if(['plogin','plink','papply'].includes(intent)){ S.kkPend={intent, id:String(u.id), n:String(u.n||'').slice(0,20)}; S.view=intent==='papply'?'arch':intent==='plink'?'archSet':'archLogin'; kkOfficeTry(); return; }
-  back(); const nm=String(u.n||'').slice(0,20), ph=String(u.p||'');
+  back(); const nm=String(u.n||'').slice(0,20), ph=String(u.p||''); kkidSet(u.id);
   if(ph){ S.cust={via:'kakao', name:nm||'카카오 사용자', phone:ph, kid:String(u.id)}; S.cmode='kakao'; S.req=S.req||{name:'',phone:'',consent:false,mkt:false}; S.req.name=S.cust.name; S.req.phone=ph;
     if(intent==='find'){ const ids=DB.leads.filter(l=>String(l.phone||(l.contact&&l.contact.phone)||'').replace(/\D/g,'')===ph.replace(/\D/g,'')).map(l=>l.id); if(ids.length){ S.myReqs=[...new Set((S.myReqs||[]).concat(ids))]; S.view='pitches'; S.viewReq=ids[0]; pushRoute(true); } }
     setTimeout(()=>toast('카카오 로그인 완료 · '+S.cust.name+'님'),300); }
-  else { S.cmode='direct'; S.req=S.req||{name:'',phone:'',consent:false,mkt:false}; if(nm) S.req.name=nm; setTimeout(()=>toast('카카오에서 전화번호를 받지 못했어요 · 번호만 입력해주세요'),300); }
+  else if(intent==='find'){ S.kkFind=String(u.id); kkFindTry(); }
+  else { S.cmode='direct'; S.req=S.req||{name:'',phone:'',consent:false,mkt:false}; if(nm) S.req.name=nm; setTimeout(()=>toast('카카오 로그인 완료 · 연락받을 전화번호만 입력해 주세요'),300); }
 })();
 render();
 </script>
