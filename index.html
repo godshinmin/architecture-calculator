@@ -2136,7 +2136,7 @@ function vHome(){
     ${S.cfg.show.logos?marquee():''}
     <div class="band"></div>
     <section class="flow"><h2 class="sec-t">건축ON은 이렇게 진행됩니다</h2>
-      <ol class="flow-l">${[['nav-quotes','요청서 작성',S.cat==='int'?'공간과 원하는 공사를 입력해 주세요':'건물 주소와 원하는 공사를 입력해 주세요'],['nav-check','AI 예상 비용','연락처 없이 예상 비용 범위를 바로 확인해요'],['consult','전문 건축사 제안',S.cat==='int'?'베타 기간에는 건축사가 직접 상담해 드려요':'건축ON 등록 건축사가 견적과 의견을 직접 보내드려요'],['legalization','상담 후 결정','제안을 비교하고 상담한 뒤 진행 여부를 정하세요. 계약 의무는 없어요']].map((x,i)=>`<li class="flow-i"><span class="flow-c">${icoImg(x[0],40)}<b>${i+1}</b></span><strong>${x[1]}</strong><small>${x[2]}</small></li>`).join('')}</ol>
+      <ol class="flow-l">${[['nav-quotes','요청서 작성',S.cat==='int'?'공간과 원하는 공사를 입력해 주세요':'건물 주소와 원하는 공사를 입력해 주세요'],['nav-check','AI 예상 '+kindOf(S.cat).s,S.cat==='new'?'설계·인허가비 범위를 바로 확인해요 (공사비 제외)':S.cat==='int'?'인테리어 공사비 범위를 바로 확인해요':'연락처 없이 예상 비용 범위를 바로 확인해요'],['consult','전문 건축사 제안',S.cat==='int'?'베타 기간에는 건축사가 직접 상담해 드려요':'건축ON 등록 건축사가 견적과 의견을 직접 보내드려요'],['legalization','상담 후 결정','제안을 비교하고 상담한 뒤 진행 여부를 정하세요. 계약 의무는 없어요']].map((x,i)=>`<li class="flow-i"><span class="flow-c">${icoImg(x[0],40)}<b>${i+1}</b></span><strong>${x[1]}</strong><small>${x[2]}</small></li>`).join('')}</ol>
     </section>
     <div class="band"></div>
     ${S.cfg.msg.text.trim()?`<section><h2 class="sec-t">${esc(S.cfg.msg.title||'대표 건축사 인사')}</h2><p style="margin:0;font-size:14px;line-height:1.75;color:var(--ink2)">${esc(S.cfg.msg.text).replace(/\n/g,'<br>')}</p><p class="help" style="margin-top:8px">디바이엠건축사사무소 대표 건축사 신민철</p></section><div class="band"></div>`:''}
@@ -2372,12 +2372,16 @@ function field(f){
   if(isU) h+=`<p class="unk-note">${ic('users',15)}<span><b>건축사 상담으로 결정</b> · 이 항목은 <b>보통 기준(${esc(unkDefTxt(f))})으로 추정</b>해서 금액에 넣고, 대신 예상 범위를 넓게 잡아요. 상담 때 건축사가 현장·서류로 확인해서 확정해요.</span></p>`;
   return h+`</div>`;
 }
+const COST_KIND={new:{k:'설계·인허가비', s:'설계비', x:'공사비는 포함되지 않아요', o:'설계·인허가비 기준으로 적어주세요 (공사비 제외)'}, int:{k:'인테리어 공사비', s:'공사비', x:'설계·인허가비는 포함되지 않아요', o:'인테리어 공사비 기준으로 적어주세요 (설계·인허가비 제외)'}, permit:{k:'인허가 대행비', s:'대행비', x:'공사비는 포함되지 않아요', o:'인허가 대행비 기준으로 적어주세요 (공사비 제외)'}};
+const kindOf=cat=>COST_KIND[cat]||COST_KIND.permit;
+const kindBanner=(cat,pre,tail)=>{ const k=kindOf(cat); return `<div class="kindb" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fef3c7;color:#78350f;font-size:15px;line-height:1.5;font-weight:700;border:1.5px solid #f59e0b">${ic('alert',18)}<span>${pre||'이 견적은'} <b style="font-weight:900;text-decoration:underline;text-underline-offset:3px">${k.k}</b>${tail||('예요 · '+k.x)}</span></div>`; };
 function vForm(){
   const t=TYPES[S.type], r=compute(), c=CATS[t.cat];
   if(S.reqDone) return header({title:t.name+' 견적'}) + `<main class="wrap view"><section class="sec" style="text-align:center"><h3 style="justify-content:center">이미 보낸 요청이에요</h3><p class="help">보낸 요청은 수정할 수 없어요. 고칠 내용이 있으면 같은 조건으로 새 요청을 보내주세요.</p></section>
     <button class="btn" data-act="toPitches">받은 제안 보기</button><button class="btn line sm" data-act="newFromDone">같은 조건으로 새 요청</button></main>`;
   return header({title:t.name+' 견적', right:`<span class="pill" style="background:${c.t};color:${c.acc}">${c.name}</span>`}) + `<main class="wrap view">
     ${t.cat!=='permit'?`<div class="beta-note sm"><span><b><i class="beta">BETA</i> ${c.name} 견적은 준비 중이에요</b><small>견적은 참고용이며 상담은 건축사가 직접 도와드려요.</small></span></div>`:''}
+    ${r.noPrice?'':kindBanner(t.cat)}
     <div class="note ch-note"><span>${t.intro}</span>${chImg(TYPE_CH[S.type]||'clip','cn-img')}</div>
     <section class="sec"><h3>${hic('pin')}${t.cat==='new'?'대지 위치':'건물 위치'}</h3>${addrBox(t.cat==='new'?'대지 지번 검색':'도로명주소 검색')}${(()=>{ const tx=(S.addrTyping||S.addrText||'').trim(); const bad=false; return S.addrNeed&&!tx?`<p class="help" style="margin-top:6px;color:var(--dl,#b45309);font-weight:700">건축사 제안을 받으려면 주소가 필요해요</p>`:''; })()}</section>
     <section class="sec">${formFields(t)}</section>
@@ -2389,7 +2393,7 @@ function vForm(){
       ${(S.photos||[]).length<10?`<label class="btn line sm" for="ph" style="cursor:pointer;margin-top:8px">${ic('up',18)} 사진 올리기 <small style="font-weight:500;color:var(--muted)">${(S.photos||[]).length}/10</small></label>`:''}<input id="ph" type="file" accept="image/*" multiple hidden>
 </section>
   </main>
-  <div class="sbar"><div class="in wrap"><div class="est">${false?`<small>예상 비용</small><b id="live">${r.noPrice?'건축사 제안':(r.fixed?man(r.total)+'원':man(r.lo)+' ~ '+man(r.hi)+'원')}</b>`:`<small>${r.noPrice?'건축사 검토 요청':'AI 예상 비용'}</small><b style="font-size:13.5px;color:var(--ink)">${r.noPrice?'다음 화면에서 내용을 확인해요':'다음 화면에서 받는 방법을 골라요'}</b>`}</div><button class="btn acc" data-act="result">다음</button></div></div>`;
+  <div class="sbar"><div class="in wrap"><div class="est">${false?`<small>예상 비용</small><b id="live">${r.noPrice?'건축사 제안':(r.fixed?man(r.total)+'원':man(r.lo)+' ~ '+man(r.hi)+'원')}</b>`:`<small>${r.noPrice?'건축사 검토 요청':'AI 예상 '+kindOf(t.cat).s}</small><b style="font-size:13.5px;color:var(--ink)">${r.noPrice?'다음 화면에서 내용을 확인해요':'다음 화면에서 받는 방법을 골라요'}</b>`}</div><button class="btn acc" data-act="result">다음</button></div></div>`;
 }
 
 function vChoose(){
@@ -2410,7 +2414,7 @@ function vResult(){
   const toneBg = {ok:'#d1fae5',gold:'#fef3c7',bad:'#fee2e2'}[r.tone], toneFg={ok:'#065f46',gold:'#92400e',bad:'#991b1b'}[r.tone];
   const miss=r.noPrice?[]:needInfo();
   const conds=condsOf(t,S.vals,S.unk,S.touched||{});
-  let h = header({title:t.name+(r.noPrice?' 검토 요청':' AI 예상 비용')}) + `<main class="wrap view">
+  let h = header({title:t.name+(r.noPrice?' 검토 요청':' AI 예상 '+kindOf(t.cat).s)}) + `<main class="wrap view">
     ${S.reqDone?`<div class="note"><span>${ic('check',16,2.5)} <b>건축사 제안 요청을 보냈어요.</b> 아래는 참고용 AI 예상 비용이에요. 실제 견적은 건축사 제안으로 받아요.</span></div>`:''}
     ${t.cat!=='permit'?`<div class="beta-note sm"><span><b><i class="beta">BETA</i> ${CATS[t.cat].name}${josa(CATS[t.cat].name,'은','는')} 준비 중인 서비스예요</b><small>예상 비용은 참고용이며 상담은 건축사가 직접 도와드려요.</small></span></div>`:''}
     <details class="sec acc"><summary><h3>${hic('list')}입력 조건 <small class="acc-n">${esc(t.name)} · ${conds.length}개</small></h3><span class="acc-ch">${ic('chev',18)}</span></summary><p style="margin:0 0 8px;font-weight:800">${CATS[t.cat].name} · ${t.name}</p>
@@ -2419,7 +2423,8 @@ function vResult(){
       ${S.reqDone?'<p class="help" style="margin-top:10px">이미 보낸 요청이라 조건은 수정할 수 없어요</p>':`<button class="btn line sm" data-act="editCond" style="margin-top:10px">${ic('back',16)} 조건 수정하기</button>`}</details>
     ${miss.length?`<section class="sec"><h3>${hic('alert')}예상 비용을 계산하려면 추가 정보가 필요해요</h3><p class="help" style="font-size:13px">${miss.map(esc).join(', ')} 값이 없어 금액을 표시하지 않았어요. 조건을 보완하거나 건축사 검토를 요청해 주세요.</p></section>`:''}
     ${miss.length?'':`<div class="dark"><span class="pill" style="background:${toneBg};color:${toneFg};font-size:13px;padding:7px 14px">${esc(r.badge)}</span>
-      <div class="k" style="margin-top:14px">${r.noPrice?'비용 산정 전':'AI 예상 비용 · 참고용 · '+(t.cat==='new'?'설계·인허가비 (공사비 제외)':t.cat==='int'?'인테리어 공사비':'인허가 대행비')}</div>
+      <div class="k" style="margin-top:14px">${r.noPrice?'비용 산정 전':'AI 예상 '+kindOf(t.cat).k+' · 참고용'}</div>
+      ${r.noPrice?'':`<div style="display:inline-block;margin-top:8px;padding:6px 12px;border-radius:10px;background:#fde68a;color:#78350f;font-size:14.5px;font-weight:800">${kindOf(t.cat).k}예요 · ${kindOf(t.cat).x}</div>`}
       ${r.noPrice?'<div class="amt" style="font-size:19px">이 요청은 자동 계산하지 않아요<br>건축사가 상황을 보고 절차와 비용을 안내해요</div>':`<div class="amt">${r.fixed?won(r.total):`${man(r.lo)}<span> ~ ${man(r.hi)}원</span>`}</div>`}
       <div style="font-size:12.5px;color:rgba(255,255,255,.7);margin-top:6px">${esc(r.sub||'')}</div>
       <div class="meta"><div><small>${ic('clock',12)} 소요기간</small><b>${r.period}</b></div><div><small>${t.cat==='int'?'평당':'행정유형'}</small><b>${t.cat==='int'&&r.perPy?man(r.total/r.perPy)+'원':r.adm}</b></div></div></div>`}
@@ -2534,7 +2539,7 @@ function vGate(){
   </main>
   <div class="sbar"><div class="in wrap"><button class="btn acc" data-act="gateGo" style="width:100%" ${q.consent&&!q.busy?'':'disabled'} id="reqSubmit">${q.busy?'저장 중…':q.consent?'건축사 제안 요청 보내기 (시연)':'필수 동의에 체크하면 보낼 수 있어요'}</button></div></div>`;
 }
-function aiCard(l){ if(!l||!l.brief) return ''; const b=l.brief; return `<div class="dark" style="text-align:left;padding:16px"><div style="font-size:12px;color:rgba(255,255,255,.7)">AI 예상 비용 · 참고용</div><b style="display:block;font-size:24px;margin:4px 0">${b.noPrice?'건축사 확인 후 제안':rangeTxt(b)}</b><span style="font-size:12.5px;color:rgba(255,255,255,.75)">${b.noPrice?(b.miss&&b.miss.length?esc(b.miss.join(', '))+' 정보가 없어 금액을 계산하지 않았어요':'상황 설명으로 받은 요청이라 건축사가 직접 금액을 제안해요'):esc(b.badge||'')+(b.period&&b.period!=='-'?' · 예상 기간 '+esc(b.period):'')}</span></div>`; }
+function aiCard(l){ if(!l||!l.brief) return ''; const b=l.brief; return `<div class="dark" style="text-align:left;padding:16px"><div style="font-size:12px;color:rgba(255,255,255,.7)">${b.noPrice?'AI 예상 비용':'AI 예상 '+kindOf(b.cat).k} · 참고용</div><b style="display:block;font-size:24px;margin:4px 0">${b.noPrice?'건축사 확인 후 제안':rangeTxt(b)}</b><span style="font-size:12.5px;color:rgba(255,255,255,.75)">${b.noPrice?(b.miss&&b.miss.length?esc(b.miss.join(', '))+' 정보가 없어 금액을 계산하지 않았어요':'상황 설명으로 받은 요청이라 건축사가 직접 금액을 제안해요'):esc(b.badge||'')+(b.period&&b.period!=='-'?' · 예상 기간 '+esc(b.period):'')}</span></div><div style="margin-top:10px">${kindBanner(b.cat||(TYPES[l.type]&&TYPES[l.type].cat),'건축사 제안 금액은')}</div>`; }
 function vFind(){
   const f=S.find||(S.find={phone:'',sent:false,code:''});
   return header({title:'내 요청 찾기'}) + `<main class="wrap view">
@@ -2590,7 +2595,7 @@ function cmpTable(real, r, l){ const L=real.filter(p=>!p.canceled); if(L.length<
   const row=(lab,fn)=>`<tr><th scope="row">${lab}</th>${list.map(p=>`<td class="${p.id===sel?'on':''}">${p.opened?fn(p):lk}</td>`).join('')}</tr>`;
   const names=(p,ex)=>{ const a=(p.items||[]).filter(i=>!!i.extra===ex).map(i=>esc(i.n)); return a.length?a.slice(0,4).join('<br>')+(a.length>4?'<br>외 '+(a.length-4)+'건':''):'<span class="ct-no">-</span>'; };
   return `<section class="sec cmp" id="cmpsec"><div class="cmp-h"><h3 style="margin:0">${hic('list')}한눈에 비교</h3><div class="cmp-s" role="group" aria-label="정렬">${[['at','도착순'],['amt','금액순'],['wk','기간순']].map(([k,n])=>`<button data-act="cmpSort" data-v="${k}" aria-pressed="${srt===k}">${n}</button>`).join('')}</div></div>
-    ${r.noPrice||!r.lo?'':`<p class="help" style="margin:2px 0 8px">AI 예상 ${man(r.lo)} ~ ${man(r.hi)}원 · 사무소 이름을 누르면 아래에 견적 상세가 보여요</p>`}
+    ${r.noPrice||!r.lo?'':`<p class="help" style="margin:2px 0 8px">AI 예상 ${kindOf((r&&r.cat)||(l&&TYPES[l.type]&&TYPES[l.type].cat)).k} ${man(r.lo)} ~ ${man(r.hi)}원 · 사무소 이름을 누르면 아래에 견적 상세가 보여요</p>`}
     <div class="cmp-x"><table class="ct"><thead><tr><th></th>${list.map(p=>{ const pa=paOf(p); return `<th scope="col" class="${p.id===sel?'on':''}"><button data-act="pSel" data-p="${esc(p.id)}">${pav(pa,32)}<b>${esc(pa.name)}</b>${p.chosen?'<i class="cp-b g">상담 중</i>':''}</button></th>`; }).join('')}</tr></thead><tbody>
       ${row('금액',p=>`<b class="ct-a">${man(p.lo)}${p.hi>p.lo?'~'+man(p.hi):''}원</b>${p.lo===minA?'<i class="cp-b">가장 낮음</i>':''}${inAi(p)}`)}
       ${row('기간',p=>`<b>${esc(p.period||'-')}</b>${wk(p)===minW&&minW<999?'<i class="cp-b g">가장 빠름</i>':''}`)}
@@ -3333,7 +3338,7 @@ AI 예상 범위 ${esc(rangeTxt(f0.brief))}${f0.brief.unk.length?` · 확인 필
     ${F.map(x=>{ const T=TYPES[x.type], C=CATS[T.cat], b=x.brief; return `<div class="req"><div style="flex:none;width:46px;height:46px;border-radius:12px;background:${C.t};color:${C.acc};display:flex;align-items:center;justify-content:center">${ic(T.icon,24)}</div>
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><b style="color:${C.acc}">${C.name} · ${T.name}</b><span style="color:var(--dl,#b45309);font-weight:700">${x.dl} 남음</span></div>
       <b style="font-size:15px">${esc(b.sub)}</b><span style="font-size:12.5px;color:var(--muted)">${esc(x.region)} · 접수 ${esc(x.at)}</span>
-      <div class="rq-ai"><small>고객이 본 AI 예상 범위</small><b>${esc(rangeTxt(b))}</b></div>
+      <div class="rq-ai"><small>고객이 본 AI 예상 ${b.noPrice?'범위':kindOf(b.cat).k}</small><b>${esc(rangeTxt(b))}</b></div>
       <div class="rq-tags">${x.sample?'<span>예시 요청</span>':''}${b.unk.length?`<span class="w">모르겠어요 ${b.unk.length}항목</span>`:''}${x.note?'<span>특이사항 있음</span>':''}${x.photoN?`<span>사진 ${x.photoN}장</span>`:''}${b.self?'<span>셀프 점검 결과</span>':''}${x.demo?'<span class="w">시연 요청</span>':''}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="display:flex;align-items:center;gap:6px;min-width:0"><div class="dots" role="img" aria-label="제안 ${x.n}/5">${Array.from({length:5},(_,i)=>`<i class="${i<x.n?'f':''}"></i>`).join('')}</div><span style="font-size:11.5px;color:var(--muted)">이미 ${x.n}곳 제안 · 최대 5곳</span></div>
       <span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="coin">${cn(b)}코인</span><button class="btn sm" data-act="archPitch" data-id="${esc(x.id)}" style="width:auto;padding:0 16px;min-height:40px;font-size:13px;white-space:nowrap;flex:none">요청서 보기</button></span></div></div></div>`; }).join('')}
@@ -3351,7 +3356,7 @@ function vArchPitch(){
     ${x.sample?'<div class="note"><span><b>예시 요청이에요</b> · 실제 고객 요청이 아닌 시연용 요청서예요.</span></div>':''}
     <section class="sec"><span class="pill" style="background:${C.t};color:${C.acc}">${C.name} · ${T.name}</span>
       <b style="display:block;font-size:17px;margin:10px 0 4px">${esc(b.sub)}</b><p class="help" style="margin:0">${esc(x.region)} · 접수 ${esc(x.at)} · 현재 ${x.n}/5곳 제안</p></section>
-    <div class="dark" style="text-align:left"><div style="font-size:12px;color:rgba(255,255,255,.7)">고객이 확인한 AI 예상 비용 범위</div>
+    <div class="dark" style="text-align:left"><div style="font-size:12px;color:rgba(255,255,255,.7)">고객이 확인한 AI 예상 ${b.noPrice?'비용':kindOf(b.cat).k} 범위</div>
       <b style="display:block;font-size:26px;margin:4px 0">${esc(rangeTxt(b))}</b>
       ${b.noPrice?`<span style="font-size:12.5px;color:rgba(255,255,255,.75)">${b.miss&&b.miss.length?esc(b.miss.join(', '))+' 미입력으로 금액 미표시':'자유 요청 · 건축사 판단 필요'}</span>`:`<span style="font-size:12.5px;color:rgba(255,255,255,.75)">${esc(b.badge)}${b.adm&&b.adm!=='-'?' · '+esc(b.adm):''}${b.period&&b.period!=='-'?' · 예상 기간 '+esc(b.period):''}</span>`}
       ${!b.noPrice&&b.items.length?`<dl class="cond" style="margin-top:12px;color:#fff">${b.items.map(i=>`<dt style="color:rgba(255,255,255,.65)">${esc(i[0])}</dt><dd>약 ${Math.round(i[1]/10000).toLocaleString()}만원</dd>`).join('')}</dl>`:''}
@@ -3373,7 +3378,7 @@ function vArchPitch(){
       <div class="pi-total"><span>합계</span><b id="pitot">${tt.total>0?tt.total.toLocaleString()+'만원':'-'}</b></div>
       <div class="f" style="margin-top:10px"><span class="lbl">보내는 방식</span><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="opt" data-act="pMode" data-v="single" aria-pressed="${d.mode!=='range'}">합계 금액 한 번에</button><button class="opt" data-act="pMode" data-v="range" aria-pressed="${d.mode==='range'}">범위로 (합계 ~ 최대)</button></div>
         ${d.mode==='range'?`<div class="numw" style="margin-top:8px"><span class="u" style="position:static">최대</span><label for="p2" style="position:absolute;left:-9999px">최대 금액</label><input id="p2" class="inp" inputmode="decimal" data-pd="p2" value="${esc(d.p2)}" placeholder="최대 (만원)"></div>`:''}</div>
-      <p class="help" id="amterr" style="color:#d92d20;${v.err?'':'display:none'}">${v.err?esc(v.err):''}</p><p class="help">고객은 AI 범위 <b>${esc(rangeTxt(b))}</b>를 보고 요청했어요.</p>
+      <p class="help" id="amterr" style="color:#d92d20;${v.err?'':'display:none'}">${v.err?esc(v.err):''}</p><p class="help">고객은 AI 범위 <b>${esc(rangeTxt(b))}</b>를 보고 요청했어요.</p>${kindBanner(b.cat,'제안 금액은',' 기준으로 적어주세요 · '+kindOf(b.cat).x)}
         <div id="gapw" class="note warn" style="${g&&g.off?'':'display:none;'}margin-top:8px"><span><b id="gapt">${g&&g.off?'제안 금액이 AI 예상보다 '+pct(g.r)+' '+(g.r>0?'높아요':'낮아요'):''}</b><br>AI 범위와 차이가 커요. 사유를 골라주시면 고객에게 설명되고, AI 예상 비용을 고치는 데 쓰여요.</span></div>
         <div class="f" id="gapr" style="${g&&g.off?'':'display:none;'}margin-top:8px"><label class="lbl" for="p5">가격 차이 사유 *</label><select id="p5" class="inp" data-pd="reason"><option value="">선택해 주세요</option>${GAP_REASONS.map(o=>`<option${d.reason===o?' selected':''}>${o}</option>`).join('')}</select></div>
       <div class="f" style="margin-top:12px"><label class="lbl" for="pper">예상 기간 *</label><select id="pper" class="inp" data-pd="period">${PERIODS.map(y=>`<option${d.period===y?' selected':''}>${y}</option>`).join('')}</select></div>
