@@ -53,7 +53,7 @@ function mergeLead(stored, inc, refunds, ev) {
             const was = sp.find(x => x.id === p.id);
             if (!was) ev.push({ t: 'prop', lead: o, prop: p });
             else if (!was.chosen && p.chosen) ev.push({ t: 'chosen', lead: o, prop: p });
-            else if (!was.opened && p.opened && !p.chosen) ev.push({ t: 'opened', lead: o, prop: p });
+            /* v124: 열람만 했을 때는 사무소에 알리지 않는다 (회의 결정) */
         });
     }
     // 기록: 합집합 (저장된 순서 유지 + 새 줄 뒤에)
