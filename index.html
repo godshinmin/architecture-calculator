@@ -1240,6 +1240,10 @@ html.big{zoom:1.16}
 .pdot{position:absolute;top:8px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:#e5484d}
 .rq-i{flex:none;width:36px;height:36px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-size:17px;line-height:1}
 .rq-i[aria-pressed=true]{color:#d97706;border-color:#f59e0b;background:#fffbeb}
+.sysq{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.sysq span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sysq b{font-size:13.5px}.sysq small{font-size:12px;color:var(--muted);line-height:1.45}
+.sysq a{flex:none;padding:8px 12px;border-radius:9px;border:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
 /* v122 알림을 크게 */
 .toast{left:50%;right:auto;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92vw,460px);padding:15px 22px;border-radius:18px;font-size:16px;line-height:1.5;font-weight:800;text-align:center;white-space:normal;word-break:keep-all;box-shadow:0 14px 34px rgba(0,0,0,.34);z-index:90}
 .toast.pop{animation:toastPop .22s ease-out}
@@ -2162,7 +2166,7 @@ function vHome(){
     ${S.cat==='permit'?(()=>{ const G=[['쓰임을 바꿔요','가게를 열거나 업종을 바꿀 때','change-use','pga',['usage','record','startup','act']],['건물을 고쳐요','넓히고, 고치고, 철거할 때','major-repair','pgb',['ext','remodel','ev','demolish','temp']]];
       const used=G.flatMap(g=>g[4]).concat(['illegal']), rest=main.filter(([k])=>!used.includes(k)), T=([k,t])=>`<button data-act="type" data-k="${k}"><span class="e" aria-hidden="true">${tIco(k,64)}</span><span class="l">${t.name.replace(' (특별법)','')}</span></button>`;
       return G.map(([h,sub,ico,cls,ks],gi)=>{ const its=ks.map(k=>main.find(([x])=>x===k)).filter(Boolean).concat(gi===1?rest:[]); return its.length?`<section class="pg ${cls}"><div class="pg-h"><span class="pg-i" aria-hidden="true">${icoImg(ico,44)}</span><span><b>${h}</b><small>${sub}</small></span></div><div class="sg-grid pg-g">${its.map(T).join('')}</div></section>`:''; }).join('')
-        +`<button class="pc-ban" data-act="type" data-k="precheck"><span aria-hidden="true">${icoImg('nav-check',44)}</span><span><b>용도변경 사전검토</b><small>소방·편의시설까지 확인하고 건축사 견적 요청</small></span>${ic('chev',18)}</button><section class="sg-grid pg-u">${main.some(([k])=>k==='illegal')?`<button data-act="type" data-k="illegal"><span class="e" aria-hidden="true">${tIco('illegal',64)}</span><span class="l">양성화</span></button>`:''}<button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">건축ON 문의하기</span></button>`:''}<button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button></section>`; })():`<section class="sg-grid"><button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button><button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${main.map(([k,t])=>`<button data-act="type" data-k="${k}"><span class="e" aria-hidden="true">${tIco(k,64)}</span><span class="l">${t.name.replace(' (특별법)','')}</span></button>`).join('')}${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">건축ON 문의하기</span></button>`:''}</section>`}
+        +`<button class="pc-ban" data-act="type" data-k="precheck"><span aria-hidden="true">${icoImg('nav-check',44)}</span><span><b>용도변경 사전검토</b><small>소방·편의시설까지 확인하고 건축사 견적 요청</small></span>${ic('chev',18)}</button><section class="sg-grid pg-u">${main.some(([k])=>k==='illegal')?`<button data-act="type" data-k="illegal"><span class="e" aria-hidden="true">${tIco('illegal',64)}</span><span class="l">양성화</span></button>`:''}<button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">기타 요청</span></button>`:''}<button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button></section>`; })():`<section class="sg-grid"><button data-act="browse"><span class="e" aria-hidden="true">${icoImg('all',64)}</span><span class="l">전체보기</span></button><button data-act="go" data-v="bldg"><span class="e" aria-hidden="true">${icoImg('bldg-register',64)}</span><span class="l">건축물대장 조회</span></button>${main.map(([k,t])=>`<button data-act="type" data-k="${k}"><span class="e" aria-hidden="true">${tIco(k,64)}</span><span class="l">${t.name.replace(' (특별법)','')}</span></button>`).join('')}${unk?`<button data-act="type" data-k="${unk[0]}"><span class="e" aria-hidden="true">${icoImg('consult',64)}</span><span class="l">기타 요청</span></button>`:''}</section>`}
     <button class="sg-promo" data-act="type" data-k="illegal"><span><small>시행 ${S.cfg.yh.start.replace(/-/g,'.')} · 2028.06.16 마감</small><b>위반건축물,<br>이번엔 합법으로</b></span><span class="pi" aria-hidden="true">${chImg('c_tape','pi-img')}</span></button>
     ${S.cfg.show.logos?marquee():''}
     <div class="band"></div>
@@ -2222,7 +2226,7 @@ function marquee(){
 }
 function bnav(){
   const I={home:'<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', self:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', rcv:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2v4M15 2v4M8 12l1.5 4 2.5-4 2.5 4L16 12"/>', chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>', news:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h4v4H8zM8 16h8M14 9h2M14 12h2"/>', admin:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
-  const t=[['home','홈'],['self','셀프 점검'],['rcv','받은 제안'],['chat','문의']].filter(x=>!['self','news'].includes(x[0])||S.cfg.show[x[0]]!==false).concat(S.adm&&S.adm.ok?[['admin','관리']]:[]);
+  const t=[['home','홈'],['self','셀프 점검'],['rcv','받은 제안']].filter(x=>!['self','news'].includes(x[0])||S.cfg.show[x[0]]!==false).concat(S.adm&&S.adm.ok?[['admin','관리']]:[]);
   return `<nav class="bnav sg-nav" aria-label="메뉴"><div class="in">${S.view!=='home'?`<button data-act="back" class="nb-back" aria-label="뒤로가기"><span class="ni"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span><span>뒤로</span></button>`:''}${t.map(([v,l])=>`<button data-act="${v==='rcv'?'rcv':v==='chat'?'kchat':'nav'}" data-v="${v}" ${(S.view===v||(v==='rcv'&&['pitches','find'].includes(S.view)))?'aria-current="page"':''}><span class="ni">${({home:'nav-home',self:'nav-check',rcv:'nav-quotes',chat:'nav-chat',news:'nav-news',admin:'legalization'})[v]?icoImg(({home:'nav-home',self:'nav-check',rcv:'nav-quotes',chat:'nav-chat',news:'nav-news',admin:'legalization'})[v],30):`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[v]}</svg>`}${v==='rcv'&&custUnread()?'<i class="dot"></i>':''}</span>${l}</button>`).join('')}</div></nav>`;
 }
 function vSelf(){
@@ -2231,8 +2235,7 @@ function vSelf(){
       <section class="hero ch-side"><div class="ch-side-img" aria-hidden="true">${chImg('c_note','','','L')}</div><h1>건축사 상담 전에<br><em>내 건물부터 점검해보세요</em></h1><p style="text-align:left">질문 5개에 답하면 가능성과 확인할 점을 바로 알려드려요. 무료이고 연락처도 필요 없어요.</p></section>
       ${Object.entries(SELF).map(([k,x])=>`<button class="row" data-act="selfPick" data-k="${k}"><span class="rc ico">${icoImg(({yang:'legalization',shop:'business-review',buy:'neighborhood'})[k]||'nav-check',36)}</span><span><b>${x.name}</b><small>${x.desc} · 질문 ${x.qs.length}개</small></span><span class="ch">${ic('chev',18)}</span></button>`).join('')}
       <div class="band"></div>
-      <section><h2 class="sec-t">혼자 보기 어려우면</h2><p class="help" style="font-size:13.5px">건축물대장·토지이용계획은 정부24·토지이음에서 무료로 볼 수 있어요. 해석이 어려우면 사진만 보내주셔도 건축사가 봐드립니다.</p>
-      <a class="btn line sm" style="margin-top:12px;text-decoration:none" href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener">${ic('chat',18)} 카카오톡으로 사진 보내기</a></section>
+      <section><h2 class="sec-t">혼자 보기 어려우면</h2><p class="help" style="font-size:13.5px">건축물대장·토지이용계획은 정부24·토지이음에서 무료로 볼 수 있어요. 해석이 어려우면 점검을 마친 뒤 '건축사 검토 요청'을 누르면 파트너 건축사사무소가 제안을 보내드려요.</p></section>
       ${footer()}</main>${kfab()}`;
   }
   const x=SELF[S.selfType], A=S.selfAns, sm=selfSummary(S.selfType, A), answered=sm.answered;
@@ -2252,8 +2255,6 @@ function vSelf(){
     </section>
     <button class="btn" data-act="selfConsult">${ic('users',18)} 이 내용으로 건축사 검토 요청</button>
     ${x.next && !sm.allUnk?`<button class="btn line sm" data-act="type" data-k="${x.next}">${x.nextLabel}</button>`:''}
-    <button class="btn kakao sm" data-act="selfCopyKakao">${KAKAO_SVG}점검 결과 복사하고 카카오톡 열기</button>
-    <details class="cp"><summary>복사가 안 되면 여기서 직접 복사하세요</summary><textarea class="inp" readonly rows="8">${esc(sm.text)}</textarea></details>
     <p class="help" style="text-align:center">카카오톡에는 결과가 자동으로 전달되지 않아요. 복사한 내용을 대화창에 붙여넣어 주세요.</p>`:`<p class="help" style="text-align:center">답변하면 결과가 바로 정리돼요</p>`}
   </main>`;
 }
@@ -2277,8 +2278,7 @@ function kfab(){ return ''; }
 function kfabOld(){ return `<a class="kfab" href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener"><span class="kf-face"><img src="${CH('f_smile')}" alt=""></span>건축사에게 카톡 상담</a>`; }
 const IG_ON='https://www.instagram.com/architecture_on/';
 function footer(){
-  return `<section class="kcta"><div class="kcta-t"><small>궁금한 건 바로 물어보세요</small><b>건축사가 카카오톡으로<br>직접 답해드려요</b>
-      <a class="kcta-b" href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="#191919" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.8 5.3 4.6 6.7L5.6 21l4-2.6c.8.1 1.6.2 2.4.2 5.5 0 10-3.6 10-8s-4.5-8-10-8z"/></svg>카카오톡 문의하기</a><a class="kcta-ig" href="${IG_ON}" target="_blank" rel="noopener">${ic('camera',16)} 인스타그램 @architecture_on</a></div><span class="kcta-face">${face('f_smile',72)}</span></section>
+  return `<section class="sysq" id="sysq"><span><b>오류·이용 문의</b><small>화면 오류, 로그인·결제 문제처럼 서비스 이용에 관한 문의만 받아요</small></span><a href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener">카카오톡 문의</a></section>
   <footer class="ft">
     <img class="ft-logo" src="logo_white.webp" alt="건축ON">
     <div class="lk2"><button data-act="go" data-v="archLogin" style="border:0;background:none;padding:0;font:inherit;color:inherit;font-weight:800">건축사사무소 로그인</button><button data-act="go" data-v="terms" style="border:0;background:none;padding:0;font:inherit;color:inherit">이용약관</button><button data-act="go" data-v="privacy" style="border:0;background:none;padding:0;font:inherit;color:inherit">개인정보처리방침</button><button data-act="go" data-v="refund" style="border:0;background:none;padding:0;font:inherit;color:inherit">환불 규정</button><button data-act="admin" style="border:0;background:none;padding:0;font:inherit;color:inherit">관리자</button></div>
@@ -2286,7 +2286,7 @@ function footer(){
     사업자등록번호 225-04-69213<br>
     서울특별시 송파구 가락동 91-5 6층<br>
     전화 070-4647-3376 · 이메일 dbym@dbym.kr<br>
-    카카오톡 채널 <a href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener">디바이엠건축사사무소</a><br>
+    카카오톡 채널 <a href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener">오류·이용 문의</a><br>
     인스타그램 <a href="${IG_ON}" target="_blank" rel="noopener">@architecture_on</a><br>
     <span style="display:block;margin-top:10px">건축ON은 건축주와 등록 파트너를 연결하는 서비스이며, 설계·인허가·시공 업무는 각 사무소·업체가 직접 수행합니다.</span>
   </footer>`;
@@ -2521,7 +2521,7 @@ const GROUPS = {
 function vBrowse(){
   const cat=S.bCat||S.cat||'permit'; const G=GROUPS[cat].map(g=>[g[0],g[1].filter(k=>TYPES[k]&&!S.cfg.hide[k]),g[2],g[3]]).filter(g=>g[1].length);
   const gi=Math.max(0,Math.min(S.bGrp||0,G.length-1)), g=G[gi]||null, fk=g?((g[1].includes(g[2])?g[2]:g[1][0])):null, ft=fk?TYPES[fk]:null;
-  const top=[['permit','legalization','인허가'],['new','single-house','신축'],['int','apartment','인테리어'],['bldg','bldg-register','대장 조회'],['self','nav-check','셀프 점검'],['kakao','nav-chat','카톡 상담']].filter(x=>!['new','int','self','news'].includes(x[0])||S.cfg.show[x[0]]!==false);
+  const top=[['permit','legalization','인허가'],['new','single-house','신축'],['int','apartment','인테리어'],['bldg','bldg-register','대장 조회'],['self','nav-check','셀프 점검']].filter(x=>!['new','int','self','news'].includes(x[0])||S.cfg.show[x[0]]!==false);
   return `<header class="bw-hd"><button class="back" data-act="back" aria-label="뒤로">${ic('back')}</button>
     <div class="bw-seg" role="tablist"><button role="tab" aria-selected="true">견적 받기</button><button role="tab" aria-selected="false" data-act="nav" data-v="self">셀프 점검</button></div>
     <button class="sg-ic" data-act="bwSearch" aria-label="검색"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></header>
