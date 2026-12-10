@@ -483,4 +483,5 @@ async function handler(req, res, storeOverride) {
 
 module.exports = handler;
 module.exports._kk = { kkFill, sendKakao, sendAll, kkOn, kkStatus };
+module.exports._lib = { makeStore, withLock, hget, parse, kst, K, mergeMisc, sendSms, mobile };
 module.exports._test = { sweep, mergeLead, mergePartner, mergeMisc, push, readAll, buildSms };

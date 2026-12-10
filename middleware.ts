@@ -135,6 +135,9 @@ export default async function middleware(request: Request): Promise<Response> {
     return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=${await makeToken(hit)}; Path=/; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` });
   }
 
+  // 카드 결제 결과는 결제사 화면에서 넘어오는 POST 라 입장 쿠키가 따라오지 않을 수 있다. 이 주소는 서버가 결제사 승인과 주문 금액을 직접 대조한다.
+  if (path === '/api/pay-return' && request.method === 'POST') return new Response(null, { headers: { 'x-middleware-next': '1' } });
+
   if (ready && (await validToken(cookieOf(request), pws))) {
     // 통과: 연결 상태 요약(값은 노출하지 않고 설정 여부만)
     if (path === '/__status') {
