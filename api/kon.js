@@ -117,7 +117,7 @@ function mergeMisc(m, ops) {
     m.grants = [...g];
     m.members = m.members && typeof m.members === 'object' ? m.members : {};
     if (ops && ops.members && ops.members.set) Object.keys(ops.members.set).forEach(pid => { m.members[pid] = ops.members.set[pid]; });
-    if (ops && ops.notify) m.notify = { on: !!ops.notify.on, kk: ops.notify.kk === true };
+    if (ops && ops.notify) { const jn = +ops.notify.join, pj = m.notify && m.notify.join; m.notify = { on: !!ops.notify.on, kk: ops.notify.kk === true }; if (ops.notify.join !== undefined && ops.notify.join !== null && Number.isFinite(jn) && jn >= 0 && jn <= 1000) m.notify.join = Math.round(jn); else if (typeof pj === 'number') m.notify.join = pj; }
     return m;
 }
 
@@ -217,7 +217,7 @@ async function sendKakao(store, m) {
         const c = kkConf(), tp = await kkTemplate(store, code), content = kkFill(tp.content, m.vars);
         if (/#\{[^}]+\}/.test(content)) throw new Error('템플릿 변수를 채우지 못함');
         const buttons = tp.buttons.map(b => { const o = { type: b.type, name: b.name }; ['linkMobile', 'linkPc', 'schemeIos', 'schemeAndroid'].forEach(f => { if (b[f]) o[f] = kkFill(b[f], m.vars); }); return o; });
-        const fo = c.from ? { useSmsFailover: true, failoverConfig: Object.assign({ type: short(m.text) ? 'SMS' : 'LMS', from: c.from, content: m.text }, short(m.text) ? {} : { subject: '[건축ON]' }) } : { useSmsFailover: false };
+        const fo = c.from && !(sendAll.noSms && m.opt) ? { useSmsFailover: true, failoverConfig: Object.assign({ type: short(m.text) ? 'SMS' : 'LMS', from: c.from, content: m.text }, short(m.text) ? {} : { subject: '[건축ON]' }) } : { useSmsFailover: false };
         const body = { plusFriendId: c.ch, templateCode: code, messages: m.to.map(to => Object.assign({ countryCode: '82', to, content }, buttons.length ? { buttons } : {}, fo)) };
         const r = await (module.exports._ncp || ncpCall)('POST', '/alimtalk/v2/services/' + c.sid + '/messages', body);
         if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error('NCP ' + r.status + ' ' + tx.slice(0, 140)); }
@@ -233,6 +233,7 @@ async function sendAll(store, list) {
         sendKakao.rid = '';
         let n = sendAll.noKk || (module.exports._sms && !module.exports._ncp) ? -1 : await sendKakao(store, m), via = '알림톡';
         const kerr = sendKakao.last;
+        if (n < 0 && sendAll.noSms && m.opt) { await smsLog(store, { t: (m.kind || '알림') + ' · 건너뜀', to: m.to.map(maskP).join(', '), ok: false, why: (kerr ? '알림톡 실패(' + kerr + ') · ' : (sendAll.noKk ? '' : '알림톡 미발송 · ')) + '문자 알림이 꺼져 있음' }); continue; }
         if (n < 0) { via = '문자'; n = await (module.exports._sms || sendSms)([m]); }
         sent += n;
         await smsLog(store, { t: (m.kind || '알림') + ' · ' + via, to: m.to.map(maskP).join(', '), ok: via === '알림톡' ? true : (n > 0 && !sendSms.last), rid: via === '알림톡' ? (sendKakao.rid || '') : '', why: via === '알림톡' ? '' : ((kerr ? '알림톡 실패(' + kerr + ') → 문자 ' : '') + (sendSms.last || '')) });
@@ -362,18 +363,21 @@ async function push(store, body, origin) {
         await store.call(['INCR', K.V]);
         const all = await readAll(store);
         if (denied.length) all.denied = [...new Set(denied)];
-        const on = !(all.misc && all.misc.notify && all.misc.notify.on === false); // 기본값: 켜짐
-        const evs = always.concat(on ? events : []);
-        if (events.length && !on) await smsLog(store, { t: '건너뜀', why: '문자 알림이 꺼져 있음', n: events.length });
+        const on = !(all.misc && all.misc.notify && all.misc.notify.on === false); // 문자 알림 스위치 (기본값: 켜짐)
+        const kkSw = !!(all.misc && all.misc.notify && all.misc.notify.kk === true), any = on || kkSw; // 카카오 알림톡 스위치는 문자와 따로 켜고 끈다
+        const evs = always.concat(any ? events : []);
+        if (events.length && !any) await smsLog(store, { t: '건너뜀', why: '카톡·문자 알림이 모두 꺼져 있음', n: events.length });
         if (evs.length && origin) {
             try {
                 const hour = 'kon:sms:' + new Date().toISOString().slice(0, 13);
                 const n = +(await store.call(['INCR', hour])) || 0;
                 if (n === 1) await store.call(['EXPIRE', hour, '7200']);
-                const list = buildSms(evs, all.partners, origin);
+                /* 가입 승인 코드처럼 꼭 가야 하는 안내(always)는 문자 스위치와 상관없이 보낸다. 나머지(opt)는 문자가 꺼져 있으면 알림톡으로만 보낸다 */
+                const la = buildSms(always, all.partners, origin), le = any ? buildSms(events, all.partners, origin) : []; le.forEach(m => { m.opt = true; });
+                const list = la.concat(le);
                 if (!list.length) await smsLog(store, { t: '건너뜀', why: '받을 번호 없음 (' + evs.map(e => e.t === 'lead' ? '새 요청: 번호 등록된 사무소 없음' : e.t === 'prop' ? '제안 도착: 고객 번호 형식 오류' : e.t === 'chosen' ? '상담 신청: 사무소 번호 없음' : e.t === 'opened' ? '제안 열람: 사무소 번호 없음' : (e.t === 'buy' || e.t === 'appnew') ? '관리자 알림: ADMIN_PHONES 미설정' : '가입 결과: 신청자 번호 오류').join(', ') + ')' });
                 else if (n > 400) await smsLog(store, { t: '건너뜀', why: '시간당 발송 한도 초과' });
-                else { sendAll.noKk = !(all.misc && all.misc.notify && all.misc.notify.kk === true); /* 알림톡은 관리자가 켰을 때만. 기본은 문자 */ all.sms = await sendAll(store, list); }
+                else { sendAll.noSms = !on; sendAll.noKk = !(all.misc && all.misc.notify && all.misc.notify.kk === true); /* 알림톡은 관리자가 켰을 때만. 기본은 문자 */ all.sms = await sendAll(store, list); }
             } catch (e) { console.error('알림 처리 오류:', e && e.message); }
         }
         return all;
@@ -454,6 +458,22 @@ async function handler(req, res, storeOverride) {
                 if (String(body.code || '').trim() !== o.c) { o.n++; await store.call(['SET', key, JSON.stringify(o), 'EX', '300']); return res.status(200).json({ ok: false, error: '인증번호가 맞지 않아요.' }); }
                 await store.call(['DEL', key]);
                 return res.status(200).json({ ok: true });
+            }
+            // 가입 신청 서류(개업필증·자격증) 사진: 신청할 때 한 번만 올릴 수 있고, 관리자만 열어볼 수 있다
+            if (body.a === 'appdoc') {
+                const id = String(body.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24), k = body.k === 'lic' ? 'lic' : body.k === 'open' ? 'open' : '', img = String(body.img || '');
+                if (!id || !k || img.length > 700000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) return res.status(400).json({ ok: false, error: '사진을 올리지 못했어요. 다른 사진으로 다시 해주세요.' });
+                const hk = 'kon:appdocn:' + new Date().toISOString().slice(0, 13), hn = +(await store.call(['INCR', hk])) || 0; if (hn === 1) await store.call(['EXPIRE', hk, '7200']);
+                if (hn > 120) return res.status(429).json({ ok: false, error: '잠시 뒤 다시 해주세요.' });
+                const r = await store.call(['SET', 'kon:appdoc:' + id + ':' + k, img, 'NX', 'EX', String(365 * 86400)]);
+                return res.status(200).json(r === 'OK' ? { ok: true } : { ok: false, error: '이미 올린 서류예요.' });
+            }
+            if (body.a === 'appdocGet') {
+                const pw = process.env.ADMIN_PASSWORD;
+                if (!pw || String(body.password || '') !== pw) { await new Promise(r => setTimeout(r, 800)); return res.status(401).json({ ok: false, error: '관리자만 볼 수 있어요.' }); }
+                const id = String(body.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24), k = body.k === 'lic' ? 'lic' : 'open';
+                const img = await store.call(['GET', 'kon:appdoc:' + id + ':' + k]);
+                return res.status(200).json(img ? { ok: true, img } : { ok: false, error: '첨부된 서류가 없어요.' });
             }
             if (body.a === 'admin' || body.a === 'reset' || body.a === 'smstest' || body.a === 'smslog') {
                 const pw = process.env.ADMIN_PASSWORD;
