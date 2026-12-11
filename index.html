@@ -1253,6 +1253,21 @@ html.big{zoom:1.16}
 .apdoc b{font-size:12.5px;line-height:1.35}.apdoc small{font-size:11.5px;color:var(--muted)}
 .apdoc img{width:100%;height:64px;object-fit:cover;border-radius:8px}
 .apdoc-i{color:var(--muted)}
+.askbar{margin:6px 0 14px}
+.askbar-l{display:block;font-size:17px;font-weight:800;letter-spacing:-.4px;margin:0 2px 8px;color:var(--ink)}
+.askbar-i{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border:2px solid var(--p);border-radius:14px;background:var(--card);color:var(--p)}
+.askbar-i input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:15.5px;color:var(--ink);padding:9px 0}
+.askbar-i input::placeholder{color:var(--muted)}
+.askbar-i button{flex:none;border:0;border-radius:10px;background:var(--p);color:#fff;font-size:14px;font-weight:800;padding:0 14px;min-height:40px}
+.askres{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px}
+.askres-t{font-size:12.5px;color:var(--muted);margin:2px 4px 6px;font-weight:700}
+.askres-r{display:flex;align-items:center;gap:10px;width:100%;padding:9px 6px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit}
+.askres-t+.askres-r{border-top:0}
+.askres-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.askres-n b{font-size:15px}.askres-n small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.askres-g{flex:none;font-size:13px;font-weight:800;color:var(--p)}
+.askres-x{display:block;width:100%;margin-top:8px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--band);color:var(--ink);font-size:14px;font-weight:800}
+.askres-x.main{background:var(--p);border-color:var(--p);color:#fff}
 /* v122 알림을 크게 */
 .toast{left:50%;right:auto;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92vw,460px);padding:15px 22px;border-radius:18px;font-size:16px;line-height:1.5;font-weight:800;text-align:center;white-space:normal;word-break:keep-all;box-shadow:0 14px 34px rgba(0,0,0,.34);z-index:90}
 .toast.pop{animation:toastPop .22s ease-out}
@@ -1616,7 +1631,7 @@ precheck:{cat:'permit', name:'용도변경 사전검토', icon:'doc', desc:'주�
   intro:'건물과 희망 용도, 소방·피난, 장애인 편의시설 상태를 단계별로 입력하면 사전검토 자료가 만들어지고, 그대로 건축사에게 검토와 견적을 요청할 수 있어요.',
   fields:[{id:'memo', label:'요청사항', type:'text', def:''}],
   calc(v){ return {badge:'건축사 확인 후 제안', adm:'용도변경', period:'-', items:[], rel:['usage','record'], warns:[], tone:'ok', noPrice:true, checks:['입력한 사전검토 자료 확인','용도변경 절차·시설 기준 검토','필요한 추가 자료 안내','업무 범위에 맞춘 비용과 일정 제안'], sub:'용도변경 사전검토'}; }},
-unknown:{cat:'permit', name:'건축사 상담하기', icon:'q', desc:'목록에 없거나 어떤 절차인지 모를 때 · 상황만 적으면 건축사가 판단', tag:'자유 질문',
+unknown:{cat:'permit', name:'건축사에게 물어보기', icon:'q', desc:'목록에 없거나 어떤 절차인지 모를 때 · 상황만 적으면 건축사가 판단', tag:'자유 질문',
   intro:'어떤 절차인지 몰라도 괜찮아요. 상황을 적어주시면 건축사가 필요한 절차와 예상 비용을 정리해서 제안합니다.',
   fields:[{id:'memo', label:'상황 설명', type:'text', def:'건물 2층을 사무실로 쓰다가 필라테스 학원을 하려고 합니다. 바닥 공사도 해야 하는데 무슨 절차가 필요한지 모르겠어요.'}],
   calc(v){ return {badge:'건축사 확인 후 제안', adm:'-', period:'-', items:[], rel:[], warns:[], tone:'ok', noPrice:true, checks:['건축물대장 · 토지이용계획 확인 (정식 오픈 후 자동 첨부)','필요한 절차 판단 (용도변경·대수선 등)','예상 비용 범위 제안'], sub:'자유 요청'}; }},
@@ -2173,6 +2188,7 @@ function vHome(){
         <button class="sg-ic" data-act="bell" aria-label="알림${custUnread()?' · 새 제안 '+custUnread()+'건':''}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>${custUnread()?'<i class="dot"></i>':''}</button>
         ${activePartner()?`<button class="sg-off" data-act="pNav" data-v="archList">마이페이지</button>`:(S.adm&&S.adm.ok?`<button class="sg-off" data-act="admin">관리자</button>`:`<button class="sg-off" data-act="join">사무소 로그인</button>`)}</div>
     </div>
+    ${askBar()}
     ${(()=>{ const d=loadDraft(); return d&&!(S.type===d.type&&S.reqDone)?`<div class="note" style="align-items:center"><span style="flex:1"><b>작성 중인 ${esc(TYPES[d.type].name)} 요청이 있어요</b><br><small>${esc(d.addrText||d.addrTyping||'주소 미입력')}</small></span><button class="btn sm" data-act="resumeDraft" style="width:auto;flex:none;padding:0 14px;min-height:38px">이어서 작성</button><button class="lnk" data-act="dropDraft" style="flex:none;font-size:12px">지우기</button></div>`:''; })()}
     ${S.cfg.notice.trim()?`<div class="note" style="background:#fffbeb;border-color:#f59e0b;color:#78350f"><span><b>📢 공지</b><br>${esc(S.cfg.notice).replace(/\n/g,'<br>')}</span></div>`:''}
     ${S.cfg.yh.on?`<button class="sg-yh" data-act="yhGo"><span class="b">특별법</span><span class="t">${esc(S.cfg.yh.label)}</span><span class="d">${yhDday()}</span></button>`:''}
@@ -2240,10 +2256,23 @@ function marquee(){
     <div class="lg-v"><div class="lg-track">${cards}${cards}</div></div>
     <button class="lg-join" data-act="arch">우리 사무소도 함께하기 ›</button></section>`;
 }
+/* v132 홈 검색: 문장에서 단어를 찾아 맞는 견적을 연결한다 (AI 없이 동작 · 나중에 이 함수만 AI로 바꾸면 된다) */
+const ASK_KW={usage:['용도변경','용도 변경','용도를','업종','바꾸고','바꿀','으로 쓰','근생','표시변경'], record:['기재사항','대장 정정','면적 정정','대장이 달라','대장과 달라','표시 변경'], startup:['창업','입점','개업','가게를 열','가게 열','영업신고','영업허가','임대 계약','계약 전'], act:['행위허가','비내력벽','발코니 확장','공동주택','관리사무소 동의'], ext:['증축','넓히','늘리','층을 올','한 층 더','옥탑방','달아내'], remodel:['대수선','내력벽','기둥','계단을','구조 변경','보를'], ev:['엘리베이터','승강기','엘베','리프트'], demolish:['철거','해체','멸실','허물','부수'], temp:['가설','컨테이너','임시 건물','천막','농막'], illegal:['불법','위반건축물','위반 건축물','양성화','이행강제금','무단','단속','시정명령','방쪼개기'],
+  scale:['규모 검토','몇 층까지','얼마나 지을','용적률','건폐율','땅을 샀','토지를 샀','땅에'], house:['단독주택','전원주택','집을 짓','집 짓','주택 신축'], dagagu:['다가구','원룸 건물','원룸을 짓'], dasedae:['다세대','빌라를 짓','빌라 신축'], geun:['근린생활시설 신축','상가 신축','상가를 짓','꼬마빌딩','건물을 짓'], mixed:['상가주택','점포주택'],
+  apt:['아파트 인테리어','아파트 리모델링','욕실','화장실 공사','주방','싱크대','도배','장판','샷시','올수리','집 수리','집수리'], shop:['매장 인테리어','상가 인테리어','가게 인테리어','매장 공사'], academy:['학원 인테리어','교습소','강의실','독서실','스터디카페'], clinic:['병원 인테리어','의원 인테리어','치과','한의원','약국'], cafe:['카페 인테리어','식당 인테리어','음식점 인테리어','카페를 차','식당을 차','주방 덕트','덕트'], office:['사무실 인테리어','사무실 공사','파티션','회의실']};
+function askMatch(q){ q=String(q||'').toLowerCase().replace(/\s+/g,' ').trim(); if(q.length<2) return []; const qn=q.replace(/ /g,''), sc={};
+  Object.keys(ASK_KW).forEach(k=>{ const t=TYPES[k]; if(!t||S.cfg.hide[k]) return; let n=0; ASK_KW[k].forEach(w=>{ if(q.includes(w)||qn.includes(w.replace(/ /g,''))) n+=w.replace(/ /g,'').length; }); const nm=t.name.replace(' (특별법)','').split('·'); nm.forEach(w=>{ if(w.length>=2&&qn.includes(w)) n+=w.length+1; }); if(n) sc[k]=n; });
+  const hasInt=/인테리어|리모델링|공사비|시공/.test(q), hasNew=/신축|짓고|지으려|짓는|새로 지/.test(q), hasPer=/허가|신고|인허가|대장|구청/.test(q);
+  Object.keys(sc).forEach(k=>{ const c=TYPES[k].cat; if(hasInt&&c==='int') sc[k]+=3; if(hasNew&&c==='new') sc[k]+=3; if(hasPer&&c==='permit') sc[k]+=2; });
+  if(hasInt&&!Object.keys(sc).some(k=>TYPES[k].cat==='int')){ ['cafe','shop','academy','clinic','office'].forEach(k=>{ if(TYPES[k]&&!S.cfg.hide[k]){ const w=TYPES[k].name.split('·').find(x=>qn.includes(x)); if(w) sc[k]=w.length+3; } }); }
+  return Object.keys(sc).sort((a,b)=>sc[b]-sc[a]).slice(0,3); }
+function askResHtml(){ const q=String(S.askQ||'').trim(); if(q.length<2) return ''; const H=askMatch(q), CN={permit:'인허가',new:'신축 설계',int:'인테리어'};
+  return `<div class="askres">${H.length?`<p class="askres-t">이 견적이 맞을 것 같아요</p>${H.map(k=>`<button class="askres-r" data-act="type" data-k="${k}"><span class="askres-i" aria-hidden="true">${tIco(k,40)}</span><span class="askres-n"><b>${esc(TYPES[k].name.replace(' (특별법)',''))}</b><small>${CN[TYPES[k].cat]} · ${esc(TYPES[k].desc||'')}</small></span><span class="askres-g">견적 보기 ›</span></button>`).join('')}`:`<p class="askres-t">딱 맞는 견적을 찾지 못했어요</p>`}<button class="askres-x${H.length?'':' main'}" data-act="ask">${H.length?'맞는 게 없어요 · ':''}건축사에게 물어보기 ›</button></div>`; }
+function askBar(){ return `<section class="askbar" id="askbar"><label class="askbar-l" for="askQ">무엇을 하려고 하세요?</label><div class="askbar-i"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="askQ" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="예: 1층 상가를 카페로 바꾸고 싶어요" value="${esc(S.askQ||'')}"><button data-act="ask" aria-label="건축사에게 물어보기">물어보기</button></div><div id="askRes">${askResHtml()}</div></section>`; }
 function bnav(){
-  const I={home:'<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', self:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', rcv:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2v4M15 2v4M8 12l1.5 4 2.5-4 2.5 4L16 12"/>', chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>', news:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h4v4H8zM8 16h8M14 9h2M14 12h2"/>', admin:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
-  const t=[['home','홈'],['self','셀프 점검'],['rcv','받은 제안']].filter(x=>!['self','news'].includes(x[0])||S.cfg.show[x[0]]!==false).concat(S.adm&&S.adm.ok?[['admin','관리']]:[]);
-  return `<nav class="bnav sg-nav" aria-label="메뉴"><div class="in">${S.view!=='home'?`<button data-act="back" class="nb-back" aria-label="뒤로가기"><span class="ni"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span><span>뒤로</span></button>`:''}${t.map(([v,l])=>`<button data-act="${v==='rcv'?'rcv':v==='chat'?'kchat':'nav'}" data-v="${v}" ${(S.view===v||(v==='rcv'&&['pitches','find'].includes(S.view)))?'aria-current="page"':''}><span class="ni">${({home:'nav-home',self:'nav-check',rcv:'nav-quotes',chat:'nav-chat',news:'nav-news',admin:'legalization'})[v]?icoImg(({home:'nav-home',self:'nav-check',rcv:'nav-quotes',chat:'nav-chat',news:'nav-news',admin:'legalization'})[v],30):`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[v]}</svg>`}${v==='rcv'&&custUnread()?'<i class="dot"></i>':''}</span>${l}</button>`).join('')}</div></nav>`;
+  const I={home:'<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', self:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', rcv:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2v4M15 2v4M8 12l1.5 4 2.5-4 2.5 4L16 12"/>', chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>', ask:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M9.6 9.8a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5M12 16.6h.01"/>', news:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h4v4H8zM8 16h8M14 9h2M14 12h2"/>', admin:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};
+  const t=[['home','홈'],['self','셀프 점검'],['ask','물어보기'],['rcv','받은 제안']].filter(x=>!['self','news'].includes(x[0])||S.cfg.show[x[0]]!==false).concat(S.adm&&S.adm.ok?[['admin','관리']]:[]);
+  return `<nav class="bnav sg-nav" aria-label="메뉴"><div class="in">${S.view!=='home'?`<button data-act="back" class="nb-back" aria-label="뒤로가기"><span class="ni"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span><span>뒤로</span></button>`:''}${t.map(([v,l])=>`<button data-act="${v==='rcv'?'rcv':v==='ask'?'ask':v==='chat'?'kchat':'nav'}" data-v="${v}" ${(S.view===v||(v==='ask'&&S.view==='form'&&S.type==='unknown')||(v==='rcv'&&['pitches','find'].includes(S.view)))?'aria-current="page"':''}><span class="ni">${({home:'nav-home',self:'nav-check',rcv:'nav-quotes',chat:'nav-chat',news:'nav-news',admin:'legalization'})[v]?icoImg(({home:'nav-home',self:'nav-check',rcv:'nav-quotes',chat:'nav-chat',news:'nav-news',admin:'legalization'})[v],30):`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[v]}</svg>`}${v==='rcv'&&custUnread()?'<i class="dot"></i>':''}</span>${l}</button>`).join('')}</div></nav>`;
 }
 function vSelf(){
   if(!S.selfType){
@@ -2425,9 +2454,9 @@ const kindOf=cat=>COST_KIND[cat]||COST_KIND.permit;
 const kindBanner=(cat,pre,tail)=>{ const k=kindOf(cat); return `<div class="kindb" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fef3c7;color:#78350f;font-size:15px;line-height:1.5;font-weight:700;border:1.5px solid #f59e0b">${ic('alert',18)}<span>${pre||'이 견적은'} <b style="font-weight:900;text-decoration:underline;text-underline-offset:3px">${k.k}</b>${tail||('예요 · '+k.x)}</span></div>`; };
 function vForm(){
   const t=TYPES[S.type], r=compute(), c=CATS[t.cat];
-  if(S.reqDone) return header({title:t.name+' 견적'}) + `<main class="wrap view"><section class="sec" style="text-align:center"><h3 style="justify-content:center">이미 보낸 요청이에요</h3><p class="help">보낸 요청은 수정할 수 없어요. 고칠 내용이 있으면 같은 조건으로 새 요청을 보내주세요.</p></section>
+  if(S.reqDone) return header({title:t.name+(String(S.type).indexOf('unknown')===0?'':' 견적')}) + `<main class="wrap view"><section class="sec" style="text-align:center"><h3 style="justify-content:center">이미 보낸 요청이에요</h3><p class="help">보낸 요청은 수정할 수 없어요. 고칠 내용이 있으면 같은 조건으로 새 요청을 보내주세요.</p></section>
     <button class="btn" data-act="toPitches">받은 제안 보기</button><button class="btn line sm" data-act="newFromDone">같은 조건으로 새 요청</button></main>`;
-  return header({title:t.name+' 견적', right:`<span class="pill" style="background:${c.t};color:${c.acc}">${c.name}</span>`}) + `<main class="wrap view">
+  return header({title:t.name+(String(S.type).indexOf('unknown')===0?'':' 견적'), right:`<span class="pill" style="background:${c.t};color:${c.acc}">${c.name}</span>`}) + `<main class="wrap view">
     ${t.cat!=='permit'?`<div class="beta-note sm"><span><b><i class="beta">BETA</i> ${c.name} 견적은 준비 중이에요</b><small>견적은 참고용이며 상담은 건축사가 직접 도와드려요.</small></span></div>`:''}
     ${r.noPrice?'':kindBanner(t.cat)}
     <div class="note ch-note"><span>${t.intro}</span>${chImg(TYPE_CH[S.type]||'clip','cn-img')}</div>
@@ -2446,7 +2475,7 @@ function vForm(){
 
 function vChoose(){
   const t=TYPES[S.type], c=CATS[t.cat];
-    return header({title:t.name+' 견적'}) + `<main class="wrap view">
+    return header({title:t.name+(String(S.type).indexOf('unknown')===0?'':' 견적')}) + `<main class="wrap view">
     <section style="padding-top:4px"><h1 style="font-size:21px;line-height:1.4;font-weight:800">어떻게 받아볼까요?</h1>
       <p class="help" style="font-size:13.5px;margin-top:6px">${esc(c.name)} · ${esc(t.name)} · 입력한 조건으로 진행해요</p></section>
     <button class="pick-main" data-act="submit"><span class="pm-top"><span class="pm-ic">${ic('users',26)}</span><span class="pm-badge">추천 · 무료</span></span>
@@ -3592,6 +3621,7 @@ document.addEventListener('click', e=>{
   else if(a==='newsAdd'){ const t=document.getElementById('nt').value.trim(); if(!t){ toast('제목을 입력해주세요'); return; } const d=new Date(); S.news.unshift({cat:document.getElementById('nc').value, d:`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} 등록`, t, b:document.getElementById('nb').value.trim(), src:'링크', url:safeLink(document.getElementById('nu').value)}); render(); toast('건축 소식에 올렸어요'); }
   else if(a==='cat'){ S.cat=b.dataset.cat; render(); }
   else if(a==='back'){ back(); }
+  else if(a==='ask'){ const q=String(S.askQ||'').trim(); startNew('unknown'); S.vals.memo=q; S.askQ=''; go('form',{type:'unknown', cat:'permit'}); if(q) toast('적으신 내용을 옮겨 놨어요 · 더 자세히 적으면 정확해요'); }
   else if(a==='type'){ const k=b.dataset.k; if(k==='precheck'){ pcStart(false); return; } const d=loadDraft(); if(d&&d.type===k&&!(S.type===k&&S.reqDone)){ restoreDraft(d); go('form',{type:k, cat:TYPES[k].cat}); toast('작성하던 내용을 이어서 보여드려요'); return; } startNew(k); go('form',{type:k, cat:TYPES[k].cat}); }
   else if(a==='resumeDraft'){ const d=loadDraft(); if(!d){ toast('이어 쓸 내용이 없어요'); render(); return; } restoreDraft(d); go(['form','choose','result','gate'].includes(d.view)?d.view:'form',{type:d.type, cat:TYPES[d.type].cat}); }
   else if(a==='dropDraft'){ clearDraft(); render(); toast('작성 중이던 내용을 지웠어요'); }
@@ -3795,7 +3825,9 @@ function pitchLive(){ const r=findReq(S.akId), d=S.pdraft[String(S.akId)]; if(!r
 document.addEventListener('change', e=>{ if(e.target.classList&&e.target.classList.contains('apfile')&&e.target.files[0]){ const k=e.target.dataset.k; loadImageFile(e.target.files[0],1400,'image/jpeg',.72,(err,url)=>{ if(err){ toast(err); return; } if(String(url).length>680000){ toast('사진이 너무 커요 · 더 작게 찍은 사진으로 올려주세요'); return; } (S.appDocs=S.appDocs||{})[k]=url; const y=window.scrollY; render(); window.scrollTo(0,y); toast('사진을 넣었어요'); }); return; } if(e.target.id==='rqreg'){ S.rqReg=e.target.value; render(); return; } if(e.target.classList&&e.target.classList.contains('pfimg')&&e.target.files[0]){ const pa=activePartner(), i=+e.target.dataset.i; if(!pa||!pa.portfolio[i]) return; loadImageFile(e.target.files[0],900,'image/jpeg',.82,(err,url)=>{ if(err){ toast(err); return; } pa.portfolio[i].img=url; const y=window.scrollY; render(); window.scrollTo(0,y); toast('사진을 올렸어요'); }); e.target.value=''; return; }
   if(e.target.dataset && e.target.dataset.pfi!=null && e.target.tagName==='SELECT'){ const pa=activePartner(); if(pa&&S.partner.role==='대표'&&pa.portfolio[+e.target.dataset.pfi]) pa.portfolio[+e.target.dataset.pfi].k=e.target.value; return; }
   if(e.target.dataset && e.target.dataset.pck!=null){ const d=S.pdraft[String(S.akId)]; if(d){ d.items[+e.target.dataset.pck].on=e.target.checked; const y=window.scrollY; render(); window.scrollTo(0,y); } return; } if(e.target.dataset && e.target.dataset.pd){ const d=S.pdraft[String(S.akId)]; if(d) d[e.target.dataset.pd]=e.target.value; if(e.target.dataset.pd==='reason'){ const px=document.getElementById('p5x'); if(px) px.style.display=e.target.value==='기타'?'':'none'; } } });
-document.addEventListener('input', e=>{ if(e.target.dataset&&e.target.dataset.pc&&S.pc){ pcSetPath(S.pc, e.target.dataset.pc, e.target.value); pcSave(); if(e.target.dataset.re){ const y=window.scrollY; render(); window.scrollTo(0,y); } return; } if(e.target.id==='addr2'){ S.addr2=e.target.value.slice(0,40); return; } if(e.target.id==='sgq'){ S.q=e.target.value; const h=document.getElementById('sgHits'); if(h) h.innerHTML=searchHits(S.q); return; }
+document.addEventListener('keydown', e=>{ if(e.key==='Enter'&&e.target&&e.target.id==='askQ'&&!e.isComposing){ e.preventDefault(); const r=document.getElementById('askRes'); if(String(S.askQ||'').trim().length<2){ toast('하려는 일을 한 줄로 적어주세요'); return; } if(r){ r.innerHTML=askResHtml(); r.scrollIntoView({block:'nearest'}); } e.target.blur(); } });
+document.addEventListener('input', e=>{ if(e.target.id==='askQ'){ S.askQ=e.target.value; const r=document.getElementById('askRes'); if(r) r.innerHTML=askResHtml(); return; }
+  if(e.target.dataset&&e.target.dataset.pc&&S.pc){ pcSetPath(S.pc, e.target.dataset.pc, e.target.value); pcSave(); if(e.target.dataset.re){ const y=window.scrollY; render(); window.scrollTo(0,y); } return; } if(e.target.id==='addr2'){ S.addr2=e.target.value.slice(0,40); return; } if(e.target.id==='sgq'){ S.q=e.target.value; const h=document.getElementById('sgHits'); if(h) h.innerHTML=searchHits(S.q); return; }
   if(e.target.dataset && (e.target.dataset.pf||e.target.dataset.pfi!=null) && e.target.tagName!=='SELECT'){ const pa=activePartner(); if(pa&&S.partner.role==='대표'){ const x=e.target.dataset; let v=e.target.value; if(x.pf==='since'||x.pff==='y') v=v.replace(/\D/g,'').slice(0,4); if(x.pf==='name'&&v.trim().length<2) return; if(x.pf) pa[x.pf]=v; else if(pa.portfolio[+x.pfi]){ pfTouch(pa); pa.portfolio[+x.pfi][x.pff]=v; } saveDemo(); if(SY.on) syQueue(); } return; }
   if(e.target.id==='addr'){ S.addrTyping=e.target.value; if(S.addrCodes&&e.target.value.trim()!==S.addrText){ S.addrCodes=null; S.bldg=null; S.bldgSt=null; } if(S.addrNeed&&e.target.value.trim().length>=4) S.addrNeed=false; const h=document.getElementById('addrdirty'); if(h) h.style.display=(S.addr&&e.target.value.trim()!==S.addrText)?'':'none'; return; }
   if(e.target.dataset && (e.target.dataset.pia!=null||e.target.dataset.pen!=null||e.target.dataset.pea!=null)){ const d=S.pdraft[String(S.akId)]; if(d){ const x=e.target.dataset; if(x.pia!=null) d.items[+x.pia].amt=e.target.value; if(x.pen!=null) d.extra[+x.pen].n=e.target.value; if(x.pea!=null) d.extra[+x.pea].amt=e.target.value; pitchLive(); } return; }
