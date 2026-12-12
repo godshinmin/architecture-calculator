@@ -10,7 +10,8 @@ const SDK = 'https://payments.korpay.com/js/korpay-sdk.js';
 const PLANS = { one: { name: '1코인', price: 6000, n: 1 }, p10: { name: '10코인', price: 54000, n: 10 }, p20: { name: '20코인', price: 96000, n: 20 } };
 const vatOf = (w) => Math.round(w * 0.1), payOf = (w) => w + vatOf(w);
 const conf = () => ({ mid: String(process.env.KORPAY_MID || '').trim(), mkey: String(process.env.KORPAY_MKEY || '').trim() });
-const payOn = () => { const c = conf(); return !!(c.mid && c.mkey); };
+/* KORPAY_LIVE=1 을 넣어야 켜진다. 정산 검증이 끝나기 전에 실수로 실결제가 열리지 않게 하는 스위치 */
+const payOn = () => { const c = conf(); return !!(c.mid && c.mkey) && String(process.env.KORPAY_LIVE || '').trim() === '1'; };
 const key = (ord) => 'kon:pay:' + ord;
 function ediDate(t) { const d = new Date(t + 9 * 3600 * 1000), z = (n) => String(n).padStart(2, '0'); return d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + z(d.getUTCHours()) + z(d.getUTCMinutes()) + z(d.getUTCSeconds()); }
 function originOf(req) { const h = req.headers || {}, host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim(), proto = String(h['x-forwarded-proto'] || 'https').split(',')[0].trim(); return host ? proto + '://' + host : ''; }
@@ -42,12 +43,17 @@ async function credit(store, o) {
         const pa = (await L.hget(store, L.K.P, [o.pid]))[o.pid];
         if (!pa || pa._del || typeof pa.credit !== 'number') throw new Error('충전할 사무소 없음');
         const now = Date.now(), at = L.kst(now), bid = 'b' + o.ord.toLowerCase();
+        // 잔액 증가와 '이 주문은 충전했음' 표식(paid)을 같은 사무소 기록 한 번의 쓰기에 담는다. 뒤의 구매 기록 저장이 실패해 다시 처리되어도 잔액은 두 번 오르지 않는다.
+        const paid = Array.isArray(pa.paid) ? pa.paid : [];
+        if (!paid.includes(o.ord)) {
+            pa.credit += o.n;
+            pa.paid = paid.concat([o.ord]).slice(-100);
+            pa.coinLog = [{ at, d: o.n, why: (o.name + ' 카드 결제 · 충전').slice(0, 60), by: '카드 결제(자동)', bal: pa.credit }].concat(Array.isArray(pa.coinLog) ? pa.coinLog : []).slice(0, 200);
+            pa._u = now;
+            await store.call(['HSET', L.K.P, String(o.pid), JSON.stringify(pa)]);
+        }
         const m = L.mergeMisc(L.parse(await store.call(['GET', L.K.M])) || {}, null);
-        if (m.buys.some((x) => String(x.id) === bid)) return pa.credit; // 이미 충전한 주문
-        pa.credit += o.n;
-        pa.coinLog = [{ at, d: o.n, why: (o.name + ' 카드 결제 · 충전').slice(0, 60), by: '카드 결제(자동)', bal: pa.credit }].concat(Array.isArray(pa.coinLog) ? pa.coinLog : []).slice(0, 200);
-        pa._u = now;
-        await store.call(['HSET', L.K.P, String(o.pid), JSON.stringify(pa)]);
+        if (m.buys.some((x) => String(x.id) === bid)) { await store.call(['INCR', L.K.V]); return pa.credit; }
         m.buys.unshift({ id: bid, pid: pa.id, plan: o.plan, name: o.name, price: o.price, n: o.n, pay: 'card', tx: '', vat: vatOf(o.price), total: o.amount, agree: o.at, at: o.at, st: '충전 완료', done: at, auto: true, tid: String(o.tid || ''), appr: String(o.appr || ''), card: String(o.card || '') });
         m.buys = m.buys.slice(0, 500);
         await store.call(['SET', L.K.M, JSON.stringify(m)]);
@@ -63,8 +69,8 @@ async function ret(store, form, fetchFn) {
     const ord = String(form.orderNumber || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
     const o = ord ? L.parse(await store.call(['GET', key(ord)])) : null;
     if (!o) return fail('주문 정보를 찾을 수 없어요 · 다시 시도해 주세요');
-    if (o.st === 'paid') return { to: '/#paid=' + o.n };
-    if (o.st === 'confirmed') { try { await credit(store, o); o.st = 'paid'; await store.call(['SET', key(ord), JSON.stringify(o), 'EX', String(90 * 86400)]); return { to: '/#paid=' + o.n }; } catch (e) { return fail('결제는 승인됐고 충전을 확인하고 있어요 · 잠시 뒤 코인 내역을 봐주세요'); } }
+    if (o.st === 'paid') return { to: '/#paid=' + ord };
+    if (o.st === 'confirmed') { return (await settle(store, o)) ? { to: '/#paid=' + ord } : { to: '/#paid=' + ord }; }
     const c = conf(), code = String(form.resultCode || ''), pk = String(form.paymentKey || '');
     if (code !== '0000' || !pk) { await plog(store, { t: '인증 실패', ord, code, msg: String(form.message || '').slice(0, 80) }); return fail(code === 'E111' ? '결제를 취소했어요' : (String(form.message || '') || '카드 인증에 실패했어요')); }
     if (String(form.merchantId || '') !== c.mid || +form.amount !== o.amount) { await plog(store, { t: '인증값 불일치', ord, amount: String(form.amount || '') }); return fail('결제 정보가 주문과 달라요 · 다시 시도해 주세요'); }
@@ -81,22 +87,46 @@ async function ret(store, form, fetchFn) {
         return fail('승인 금액이 주문과 달라 충전하지 않았어요 · 바로 확인해 드릴게요');
     }
     o.st = 'confirmed'; await store.call(['SET', key(ord), JSON.stringify(o), 'EX', String(90 * 86400)]);
-    try {
-        const bal = await credit(store, o);
-        o.st = 'paid'; await store.call(['SET', key(ord), JSON.stringify(o), 'EX', String(90 * 86400)]);
-        await plog(store, { t: '충전 완료', ord, pid: o.pid, n: o.n, amount: o.amount, tid: o.tid });
-        await tellAdmin('[건축ON] 카드 결제 ' + o.amount.toLocaleString('ko-KR') + '원 · ' + o.name + ' 자동 충전 완료 (잔액 ' + bal + '코인)');
-        return { to: '/#paid=' + o.n };
-    } catch (e) {
-        await plog(store, { t: '충전 실패(결제는 승인)', ord, pid: o.pid, n: o.n, tid: o.tid, err: String((e && e.message) || e).slice(0, 100) });
-        await tellAdmin('[건축ON] 카드 결제는 승인됐는데 코인 충전에 실패했어요. 주문 ' + ord + ' · ' + o.name + ' 을 관리자 화면에서 직접 충전해 주세요.');
-        return fail('결제는 승인됐지만 코인 충전이 늦어지고 있어요 · 바로 확인해 드릴게요');
+    if (await settle(store, o, true)) return { to: '/#paid=' + ord };
+    await tellAdmin('[건축ON] 카드 결제는 승인됐는데 코인 충전이 끝나지 않았어요. 주문 ' + ord + ' · ' + o.name + ' · 고객이 코인 화면을 다시 열면 자동으로 다시 시도해요. 계속 안 되면 관리자 화면에서 직접 충전해 주세요.');
+    return { to: '/#paid=' + ord }; // 화면이 서버에 주문 상태를 물어보고 '확인 중'으로 안내한다
+}
+
+// 승인된 주문의 충전을 끝낸다. 저장이 붐비거나 실패하면 몇 번 다시 시도하고, 그래도 안 되면 '승인됨(confirmed)'으로 남겨 다음 조회 때 이어서 처리한다.
+async function settle(store, o, first) {
+    for (let i = 0; i < 3; i++) {
+        try {
+            const bal = await credit(store, o);
+            o.st = 'paid'; await store.call(['SET', key(o.ord), JSON.stringify(o), 'EX', String(90 * 86400)]);
+            await plog(store, { t: '충전 완료', ord: o.ord, pid: o.pid, n: o.n, amount: o.amount, tid: o.tid });
+            if (first) await tellAdmin('[건축ON] 카드 결제 ' + o.amount.toLocaleString('ko-KR') + '원 · ' + o.name + ' 자동 충전 완료 (잔액 ' + bal + '코인)');
+            return true;
+        } catch (e) {
+            if (i === 2) await plog(store, { t: '충전 미완료(결제는 승인)', ord: o.ord, pid: o.pid, n: o.n, tid: o.tid, err: String((e && e.message) || e).slice(0, 100) });
+            else await new Promise((r) => setTimeout(r, 300 + i * 500));
+        }
     }
+    return false;
+}
+
+// 8. 화면이 '정말 충전됐는지' 물어보는 창구. 승인만 되고 충전이 덜 끝난 주문은 여기서 이어서 처리한다.
+async function status(store, ordRaw) {
+    const ord = String(ordRaw || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+    const o = ord ? L.parse(await store.call(['GET', key(ord)])) : null;
+    if (!o) return { ok: true, st: 'none' };
+    if (o.st === 'confirmed') await settle(store, o);
+    return { ok: true, st: o.st === 'paid' ? 'paid' : o.st === 'confirmed' ? 'confirmed' : o.st === 'mismatch' ? 'mismatch' : 'ready', n: o.n, name: o.name };
 }
 
 async function handler(req, res, storeOverride) {
     res.setHeader('Cache-Control', 'no-store');
-    if (req.method === 'GET') return res.status(200).json({ ok: true, on: payOn() });
+    if (req.method === 'GET') {
+        const q = (req.query && req.query.o) || (String(req.url || '').match(/[?&]o=([A-Za-z0-9]+)/) || [])[1];
+        if (!q) return res.status(200).json({ ok: true, on: payOn() });
+        const u = process.env.KV_REST_API_URL, t = process.env.KV_REST_API_TOKEN, st = storeOverride || (u && t ? L.makeStore(u, t) : null);
+        if (!st) return res.status(503).json({ ok: false });
+        try { return res.status(200).json(await status(st, q)); } catch (e) { return res.status(200).json({ ok: true, st: 'confirmed' }); }
+    }
     if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST만 지원합니다' });
     { const o = String(req.headers.origin || ''), h = String(req.headers['x-forwarded-host'] || req.headers.host || ''); if (o && h && o.replace(/^https?:\/\//, '') !== h) return res.status(403).json({ ok: false, error: '허용되지 않은 요청입니다' }); }
     const url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN;
@@ -106,4 +136,4 @@ async function handler(req, res, storeOverride) {
     catch (e) { console.error('결제 주문 생성 오류:', e && e.message); return res.status(500).json({ ok: false, error: '결제를 시작하지 못했어요 · 잠시 뒤 다시 해주세요' }); }
 }
 module.exports = handler;
-module.exports._pay = { init, ret, credit, payOn, ediDate, PLANS, payOf };
+module.exports._pay = { init, ret, credit, settle, status, payOn, ediDate, PLANS, payOf };

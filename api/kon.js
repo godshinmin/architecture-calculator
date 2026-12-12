@@ -48,6 +48,17 @@ function mergeLead(stored, inc, refunds, ev) {
     const kept = sp.map(p => { const q = ip.find(x => x && x.id === p.id); return q ? mergeProp(p, q) : p; });
     const fresh = ip.filter(p => p && p.id && !sp.some(x => x.id === p.id));
     o.props = capProps(kept, fresh, refunds);
+    // 과금: 저장된 기록에서 처음 '열람'·'상담'으로 바뀌는 순간에만 서버가 차감한다. 같은 제안을 여러 기기에서 열어도 한 번만 잡힌다.
+    o.props.forEach(p => {
+        const was = sp.find(x => x.id === p.id); if (!was) return;
+        const coin = Math.min(9, Math.max(1, Math.round(+was.coin || +p.coin || 1)));
+        if (p.pay === 'open' || was.pay === 'open') {
+            if (was.opened) { if (+was.charged > 0) p.charged = was.charged; }
+            else if (p.opened) { p.charged = coin; if (mergeLead.charges) mergeLead.charges.push({ pid: p.partnerId, n: coin, k: '열람', why: '제안 열람', lead: o }); }
+        }
+        if (was.chosen) { if (+was.cch > 0) p.cch = was.cch; }
+        else if (p.chosen) { p.cch = coin; if (mergeLead.charges) mergeLead.charges.push({ pid: p.partnerId, n: coin, k: '상담', why: '상담 시작', lead: o, chosen: true }); }
+    });
     if (ev) {
         o.props.forEach(p => {
             const was = sp.find(x => x.id === p.id);
@@ -81,17 +92,23 @@ function capProps(kept, fresh, refunds) {
 }
 
 // 사무소 한 곳. 코인·제안 수 같은 숫자는 "증감"으로 받아 더함 (동시에 충전·차감돼도 안 사라지게)
-function mergePartner(stored, inc, delta) {
-    if (!stored) return Object.assign({}, inc);
+function mergePartner(stored, inc, delta, ch) {
+    if (!stored) { const n = Object.assign({}, inc); delete n.paid; return n; }
     if (stored._del) return stored;
     if (inc && inc._del) return { id: stored.id, _del: 1, _u: inc._u || Date.now() };
     const newer = inc && (inc._u || 0) >= (stored._u || 0);
-    const o = inc ? (newer ? Object.assign({}, stored, inc) : Object.assign({}, inc, stored)) : Object.assign({}, stored);
+    let o;
+    if (inc && Array.isArray(ch)) {
+        // 새 방식: 그 기기가 실제로 바꾼 항목만 반영한다. 오래된 화면이 다른 항목(직원 코드, 포트폴리오 등)을 옛 값으로 되돌리지 못한다.
+        o = Object.assign({}, stored);
+        ch.slice(0, 60).forEach(k => { k = String(k); if (COUNTERS.includes(k) || k === 'coinLog' || k === 'paid' || k === 'id') return; if (inc[k] === undefined) delete o[k]; else o[k] = inc[k]; });
+        o._u = Math.max(stored._u || 0, inc._u || 0);
+    } else o = inc ? (newer ? Object.assign({}, stored, inc) : Object.assign({}, inc, stored)) : Object.assign({}, stored);
+    if (stored.paid !== undefined) o.paid = stored.paid; else delete o.paid; // 결제 충전 표식은 서버만 쓴다
     COUNTERS.forEach(k => {
         if (typeof stored[k] === 'number') o[k] = stored[k] + ((delta && +delta[k]) || 0);
         else if (inc && newer && inc[k] !== undefined) o[k] = inc[k];
         else o[k] = stored[k];
-        if (k === 'credit' && typeof o[k] === 'number' && o[k] < 0) o[k] = 0;
     });
     // 무제한 ↔ 숫자 전환은 관리자가 바꾼 최신 값 그대로
     if (inc && newer && typeof inc.credit !== typeof stored.credit && inc.credit !== undefined) o.credit = inc.credit;
@@ -149,10 +166,12 @@ async function hget(store, key, ids) {
 async function withLock(store, fn) {
     const me = Math.random().toString(36).slice(2);
     let got = false;
-    for (let i = 0; i < 20 && !got; i++) {
-        got = (await store.call(['SET', K.LOCK, me, 'NX', 'PX', '5000'])) === 'OK';
-        if (!got) await new Promise(r => setTimeout(r, 120));
+    for (let i = 0; i < 60 && !got; i++) {
+        got = (await store.call(['SET', K.LOCK, me, 'NX', 'PX', '8000'])) === 'OK';
+        if (!got) await new Promise(r => setTimeout(r, 100 + Math.floor(Math.random() * 60)));
     }
+    // 잠금을 얻지 못했으면 저장하지 않는다. 두 요청이 같은 잔액을 읽고 덮어쓰면 한쪽 변경이 사라지기 때문이다. 호출한 쪽이 다시 시도한다.
+    if (!got) { const e = new Error('다른 저장이 진행 중이에요'); e.busy = true; throw e; }
     try { return await fn(); }
     finally { if (got) { try { if ((await store.call(['GET', K.LOCK])) === me) await store.call(['DEL', K.LOCK]); } catch (e) { /* 만료에 맡김 */ } } }
 }
@@ -308,14 +327,14 @@ async function push(store, body, origin) {
     return withLock(store, async () => {
         const inL = (Array.isArray(body.leads) ? body.leads : []).filter(x => x && x.id != null).slice(0, 200);
         const inP = (Array.isArray(body.partners) ? body.partners : []).filter(x => x && (x.id != null || (x.rec && x.rec.id != null))).slice(0, 200);
-        const refunds = [], events = [], denied = [];
+        const refunds = [], events = [], denied = [], charges = [];
         // 관리자만 할 수 있는 변경(사무소 등록·삭제, 코인 충전, 권한 열고 닫기, 가입 승인, 구매 확인·환불, 알림 스위치)은 관리자 비밀번호가 함께 올 때만 반영한다
         const isAdmin = !!process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD;
         if (inL.length) {
             const cur = await hget(store, K.L, inL.map(x => x.id));
             const args = ['HSET', K.L];
             inL.forEach(l => {
-                const m = mergeLead(cur[String(l.id)], l, refunds, events);
+                mergeLead.charges = charges; let m; try { m = mergeLead(cur[String(l.id)], l, refunds, events); } finally { mergeLead.charges = null; }
                 let s = JSON.stringify(m);
                 if (s.length > 700000) { m.photos = []; m.photosCut = true; s = JSON.stringify(m); }
                 args.push(String(l.id), s);
@@ -324,7 +343,9 @@ async function push(store, body, origin) {
         }
         // 사무소: 보낸 것 + 반환 대상
         const pOps = {};
-        inP.forEach(x => { const rec = x.rec || null, id = String(rec ? rec.id : x.id); const d = Object.assign({}, x.d || {}); if (!isAdmin && +d.credit > 0) { d.credit = 0; denied.push('코인 충전'); } pOps[id] = { rec, d }; });
+        inP.forEach(x => { const rec = x.rec || null, id = String(rec ? rec.id : x.id); const d = Object.assign({}, x.d || {}); if (!isAdmin && +d.credit > 0) { d.credit = 0; denied.push('코인 충전'); } if (!isAdmin) { if (+d.credit < 0) d.credit = 0; if (d.chosen) d.chosen = 0; } /* 차감과 상담 횟수는 아래에서 서버가 직접 계산한다 */ pOps[id] = { rec, d, ch: Array.isArray(x.ch) ? x.ch : null }; });
+        const logAdd = {};
+        charges.forEach(c => { if (c.pid == null) return; const id = String(c.pid), o = pOps[id] || (pOps[id] = { rec: null, d: {} }); o.d.credit = (+o.d.credit || 0) - c.n; if (c.chosen) o.d.chosen = (+o.d.chosen || 0) + 1; (logAdd[id] = logAdd[id] || []).push(c); });
         refunds.forEach(r => { const o = pOps[r.pid] || (pOps[r.pid] = { rec: null, d: {} }); o.d.credit = (+o.d.credit || 0) + r.n; o.d.sent = (+o.d.sent || 0) - 1; });
         const pids = Object.keys(pOps);
         if (pids.length) {
@@ -338,7 +359,11 @@ async function push(store, body, origin) {
                     if (op.rec && op.rec._del) { denied.push('사무소 삭제'); op.rec = null; }
                     if (op.rec) { ['on', 'code', 'own'].forEach(k => { if (st[k] !== undefined && op.rec[k] !== st[k]) { op.rec[k] = st[k]; denied.push('사무소 권한·코드'); } }); if (op.rec.credit !== undefined && typeof op.rec.credit !== typeof st.credit) { op.rec.credit = st.credit; denied.push('코인 방식'); } }
                 }
-                args.push(id, JSON.stringify(mergePartner(st, op.rec, op.d)));
+                if (st && op.d && +op.d.chosen && typeof st.chosen !== 'number') st.chosen = 0;
+                const mp = mergePartner(st, op.rec, op.d, op.ch);
+                if (logAdd[id] && typeof (st && st.credit) === 'number') { let bal = mp.credit + logAdd[id].reduce((a, c) => a + c.n, 0); const at = kst(Date.now()); logAdd[id].forEach(c => { bal -= c.n; mp.coinLog = (mp.coinLog || []).concat([{ at, d: -c.n, why: (c.why + ' · ' + ((c.lead.brief && c.lead.brief.tname) || '요청') + ' · ' + String(c.lead.region || '').slice(0, 16)), by: '자동', bal, k: c.k }]).slice(-200); }); }
+                else if (logAdd[id] && st && typeof st.credit !== 'number') { /* 무제한 사무소는 차감하지 않는다 */ }
+                args.push(id, JSON.stringify(mp));
             });
             if (args.length > 2) await store.call(args);
         }
@@ -462,7 +487,16 @@ async function handler(req, res, storeOverride) {
             // 가입 신청 서류(개업필증·자격증) 사진: 신청할 때 한 번만 올릴 수 있고, 관리자만 열어볼 수 있다
             if (body.a === 'appdoc') {
                 const id = String(body.id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24), k = body.k === 'lic' ? 'lic' : body.k === 'open' ? 'open' : '', img = String(body.img || '');
-                if (!id || !k || img.length > 700000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) return res.status(400).json({ ok: false, error: '사진을 올리지 못했어요. 다른 사진으로 다시 해주세요.' });
+                const mt = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(img);
+                let good = !!(id && k && mt && img.length <= 700000);
+                if (good) { // 실제로 열 수 있는 사진인지: base64 가 온전하고, 파일 머리와 꼬리가 형식과 맞아야 한다
+                    const buf = Buffer.from(mt[2], 'base64'), t = mt[1];
+                    good = buf.length >= 120 && buf.toString('base64').replace(/=+$/, '') === mt[2].replace(/=+$/, '') && (
+                        t === 'jpeg' ? (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF && buf.lastIndexOf(Buffer.from([0xFF, 0xD9])) > 100)
+                        : t === 'png' ? (buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) && buf.includes(Buffer.from('IHDR')) && buf.includes(Buffer.from('IEND')))
+                        : (buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP'));
+                }
+                if (!good) return res.status(400).json({ ok: false, error: '사진을 올리지 못했어요. 다른 사진으로 다시 해주세요.' });
                 const hk = 'kon:appdocn:' + new Date().toISOString().slice(0, 13), hn = +(await store.call(['INCR', hk])) || 0; if (hn === 1) await store.call(['EXPIRE', hk, '7200']);
                 if (hn > 120) return res.status(429).json({ ok: false, error: '잠시 뒤 다시 해주세요.' });
                 const r = await store.call(['SET', 'kon:appdoc:' + id + ':' + k, img, 'NX', 'EX', String(365 * 86400)]);
@@ -496,6 +530,7 @@ async function handler(req, res, storeOverride) {
         }
         return res.status(405).json({ ok: false, error: '허용되지 않는 메서드' });
     } catch (e) {
+        if (e && e.busy) return res.status(503).json({ ok: false, busy: true, error: '저장이 붐벼요 · 잠시 뒤 자동으로 다시 시도해요' });
         console.error('공용 저장소 오류:', e && e.message);
         return res.status(500).json({ ok: false, error: '공용 저장소 오류: ' + (e && e.message) });
     }
