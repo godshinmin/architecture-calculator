@@ -2319,11 +2319,14 @@ function vNews(){
     </div></section>
     ${footer()}</main>${kfab()}`;
 }
+/* 건축ON 공식 카카오톡 채널(@건축온, _xkxcexmX). 채널이 아직 비공개라 live=false 인 동안은 기존 채널로 연결한다.
+   채널을 공개로 바꾼 뒤 live 만 true 로 고치면 고객센터 링크와 '채널 추가' 버튼이 새 채널로 바뀐다. */
+const KON_CH={ live:false, id:'_xkxcexmX', name:'건축ON', old:'_ZEPPX', chat(){ return 'https://pf.kakao.com/'+(this.live?this.id:this.old)+'/chat'; }, home(){ return 'https://pf.kakao.com/'+this.id; }, add(){ return 'https://pf.kakao.com/'+this.id+'/friend'; } };
 function kfab(){ return ''; }
-function kfabOld(){ return `<a class="kfab" href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener"><span class="kf-face"><img src="${CH('f_smile')}" alt=""></span>건축사에게 카톡 상담</a>`; }
+function kfabOld(){ return `<a class="kfab" href="${KON_CH.chat()}" target="_blank" rel="noopener"><span class="kf-face"><img src="${CH('f_smile')}" alt=""></span>건축사에게 카톡 상담</a>`; }
 const IG_ON='https://www.instagram.com/architecture_on/';
 function footer(){
-  return `<section class="sysq" id="sysq"><span><b>오류·이용 문의</b><small>화면 오류, 로그인·결제 문제처럼 서비스 이용에 관한 문의만 받아요</small></span><a href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener">카카오톡 문의</a></section>
+  return `<section class="sysq" id="sysq"><span><b>오류·이용 문의</b><small>화면 오류, 로그인·결제 문제처럼 서비스 이용에 관한 문의만 받아요</small></span>${KON_CH.live?`<a href="${KON_CH.add()}" target="_blank" rel="noopener">채널 추가</a>`:''}<a href="${KON_CH.chat()}" target="_blank" rel="noopener">카카오톡 문의</a></section>
   <footer class="ft">
     <img class="ft-logo" src="logo_white.webp" alt="건축ON">
     <div class="lk2"><button data-act="go" data-v="archLogin" style="border:0;background:none;padding:0;font:inherit;color:inherit;font-weight:800">건축사사무소 로그인</button><button data-act="go" data-v="terms" style="border:0;background:none;padding:0;font:inherit;color:inherit">이용약관</button><button data-act="go" data-v="privacy" style="border:0;background:none;padding:0;font:inherit;color:inherit">개인정보처리방침</button><button data-act="go" data-v="refund" style="border:0;background:none;padding:0;font:inherit;color:inherit">환불 규정</button><button data-act="admin" style="border:0;background:none;padding:0;font:inherit;color:inherit">관리자</button></div>
@@ -2331,7 +2334,7 @@ function footer(){
     사업자등록번호 225-04-69213<br>
     서울특별시 송파구 가락동 91-5 6층<br>
     전화 070-4647-3376 · 이메일 dbym@dbym.kr<br>
-    카카오톡 채널 <a href="https://pf.kakao.com/_ZEPPX/chat" target="_blank" rel="noopener">오류·이용 문의</a><br>
+    카카오톡 채널 <a href="${KON_CH.chat()}" target="_blank" rel="noopener">오류·이용 문의</a><br>
     인스타그램 <a href="${IG_ON}" target="_blank" rel="noopener">@architecture_on</a><br>
     <span style="display:block;margin-top:10px">건축ON은 건축주와 등록 파트너를 연결하는 서비스이며, 설계·인허가·시공 업무는 각 사무소·업체가 직접 수행합니다.</span>
   </footer>`;
@@ -3612,7 +3615,7 @@ document.addEventListener('click', e=>{
   else if(a==='nav'){ go(b.dataset.v,{selfType:null}); }
   else if(a==='selfPick'){ if(S.selfType!==b.dataset.k) S.selfAns={}; go('self',{selfType:b.dataset.k}); }
   else if(a==='selfConsult'){ const sm=selfSummary(S.selfType,S.selfAns); const k=({permit:'unknown',new:'unknownNew',int:'unknownInt'})['permit']; startNew(k,{keepSelf:true}); S.reqSelf=sm; go('form',{type:k, cat:'permit'}); }
-  else if(a==='selfCopyKakao'){ const sm=selfSummary(S.selfType,S.selfAns); const open=()=>window.open('https://pf.kakao.com/_ZEPPX/chat','_blank','noopener');
+  else if(a==='selfCopyKakao'){ const sm=selfSummary(S.selfType,S.selfAns); const open=()=>window.open(KON_CH.chat(),'_blank','noopener');
     const done=ok=>{ toast(ok?'점검 결과를 복사했어요 · 카카오톡 대화창에 붙여넣어 주세요':'복사하지 못했어요 · 아래 칸에서 직접 복사해 주세요'); if(!ok){ const d=document.querySelector('details.cp'); if(d) d.open=true; } open(); };
     try{ navigator.clipboard.writeText(sm.text).then(()=>done(true),()=>done(false)); }catch(_){ done(false); } }
   else if(a==='selfAns'){ S.selfAns[b.dataset.i]=b.dataset.o; const y=window.scrollY; render(); window.scrollTo(0,y); }
@@ -3628,7 +3631,7 @@ document.addEventListener('click', e=>{
   else if(a==='dropDraft'){ clearDraft(); render(); toast('작성 중이던 내용을 지웠어요'); }
   else if(a==='unkNum'){ S.unk=S.unk||{}; S.unk[b.dataset.f]=!S.unk[b.dataset.f]; const y=window.scrollY; render(); window.scrollTo(0,y); }
   else if(a==='rcv'){ const mine=(S.myReqs||[]).filter(id=>leadOf(id)); if(mine.length){ go('pitches',{viewReq:mine[mine.length-1]}); } else go('find'); }
-  else if(a==='kchat'){ window.open('https://pf.kakao.com/_ZEPPX/chat','_blank','noopener'); }
+  else if(a==='kchat'){ window.open(KON_CH.chat(),'_blank','noopener'); }
   else if(a==='adGo'){ const q=document.querySelector('.qt'); if(q) q.scrollIntoView({behavior:'smooth',block:'center'}); }
   else if(a==='adSave'){ const g=id=>document.getElementById(id).value.trim(); S.cfg.ad.kicker=g('adk'); S.cfg.ad.title=g('adt').split('/').map(x=>x.trim()).filter(Boolean).join('<br>'); S.cfg.ad.sub=g('ads'); toast(saveCfg()?'배너를 저장했어요':'저장 공간이 부족해요 · 이미지를 줄여주세요'); render(); }
   else if(a==='adImgDel'){ S.cfg.ad.img=''; saveCfg(); render(); }
@@ -3692,7 +3695,7 @@ document.addEventListener('click', e=>{
     S.addrNeed=false; S.req=S.req||{name:'',phone:'',consent:false,mkt:false}; go('gate'); }
   else if(a==='verified'){ go('done',{},true); }
   else if(a==='toPitches'){ go('pitches',{viewReq:S.reqId}); }
-  else if(a==='chat'){ window.open('https://pf.kakao.com/_ZEPPX/chat','_blank','noopener'); return; }
+  else if(a==='chat'){ window.open(KON_CH.chat(),'_blank','noopener'); return; }
   else if(a==='chatArch'){ if(!S.type){ S.type='usage'; S.vals=defaults('usage'); } go('chat'); }
   else if(a==='arch'){ S.appDone=false; go('arch'); }
   else if(a==='archList'){ S.partner ? go('archList') : go('archLogin'); }
