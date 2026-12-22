@@ -141,6 +141,11 @@ async function handler(req, res, storeOverride) {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'GET') {
         const q = (req.query && req.query.o) || (String(req.url || '').match(/[?&]o=([A-Za-z0-9]+)/) || [])[1];
+        // 진단: 키 값 자체는 내보내지 않고, 길이와 지문(해시 앞 8자)만 보여준다. 코페이에서 받은 값과 같은지 비교하는 용도
+        if ((req.query && req.query.diag) || /[?&]diag=/.test(String(req.url || ''))) {
+            const rm = String(process.env.KORPAY_MID || ''), rk = String(process.env.KORPAY_MKEY || ''), fp = (v) => (v ? crypto.createHash('sha256').update(v, 'utf8').digest('hex').slice(0, 8) : '');
+            return res.status(200).json({ ok: true, on: payOn(), mid: { len: rm.trim().length, fp: fp(rm.trim()), space: rm !== rm.trim() }, mkey: { len: rk.trim().length, fp: fp(rk.trim()), space: rk !== rk.trim(), inner: /\s/.test(rk.trim()), quote: /^["']|["']$/.test(rk.trim()), eq: /=+$/.test(rk.trim()) }, live: String(process.env.KORPAY_LIVE || ''), hash: String(process.env.KORPAY_HASH || '') });
+        }
         if (!q) return res.status(200).json({ ok: true, on: payOn() });
         const u = process.env.KV_REST_API_URL, t = process.env.KV_REST_API_TOKEN, st = storeOverride || (u && t ? L.makeStore(u, t) : null);
         if (!st) return res.status(503).json({ ok: false });
