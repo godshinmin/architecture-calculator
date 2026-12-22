@@ -13,6 +13,12 @@ const conf = () => ({ mid: String(process.env.KORPAY_MID || '').trim(), mkey: St
 /* KORPAY_LIVE=1 을 넣어야 켜진다. 정산 검증이 끝나기 전에 실수로 실결제가 열리지 않게 하는 스위치 */
 const payOn = () => { const c = conf(); return !!(c.mid && c.mkey) && String(process.env.KORPAY_LIVE || '').trim() === '1'; };
 const key = (ord) => 'kon:pay:' + ord;
+/* hashKey 표기 방식: 코페이 가이드에는 'SHA-256 인코딩한 값'이라고만 되어 있어 16진수인지 base64 인지 적혀 있지 않다.
+   그래서 결제창이 'HASH KEY 불일치(E003)'로 돌려보내면 다음 표기로 자동으로 넘어가고, 통과한 표기를 기억한다. */
+const HASH_KINDS = ['hex', 'base64', 'HEX', 'base64url'];
+const HKEY = 'kon:payhash';
+function hashOf(kind, text) { const h = crypto.createHash('sha256').update(text, 'utf8'); return kind === 'base64' ? h.digest('base64') : kind === 'base64url' ? h.digest('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : kind === 'HEX' ? h.digest('hex').toUpperCase() : h.digest('hex'); }
+async function hashState(store) { const v = L.parse(await store.call(['GET', HKEY])) || {}; const forced = HASH_KINDS.indexOf(String(process.env.KORPAY_HASH || '').trim()); return { i: forced >= 0 ? forced : (Number.isInteger(v.i) && v.i >= 0 && v.i < HASH_KINDS.length ? v.i : 0), ok: !!v.ok || forced >= 0, tried: Array.isArray(v.tried) ? v.tried : [] }; }
 function ediDate(t) { const d = new Date(t + 9 * 3600 * 1000), z = (n) => String(n).padStart(2, '0'); return d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + z(d.getUTCHours()) + z(d.getUTCMinutes()) + z(d.getUTCSeconds()); }
 function originOf(req) { const h = req.headers || {}, host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim(), proto = String(h['x-forwarded-proto'] || 'https').split(',')[0].trim(); return host ? proto + '://' + host : ''; }
 async function plog(store, o) { try { o.at = L.kst(Date.now()); await store.call(['LPUSH', 'kon:paylog', JSON.stringify(o)]); await store.call(['LTRIM', 'kon:paylog', '0', '299']); } catch (e) { /* 기록 실패는 결제 처리에 영향 없음 */ } }
@@ -31,8 +37,8 @@ async function init(store, body, origin) {
     const n = +(await store.call(['INCR', rk])) || 0; if (n === 1) await store.call(['EXPIRE', rk, '7200']);
     if (n > 20) return { status: 429, j: { ok: false, error: '결제 시도가 너무 많아요 · 잠시 뒤 다시 해주세요' } };
     const c = conf(), amount = payOf(plan.price), ord = 'KON' + now.toString(36).toUpperCase() + crypto.randomBytes(5).toString('hex').toUpperCase(), ed = ediDate(now);
-    const hashKey = crypto.createHash('sha256').update(c.mid + ed + amount + c.mkey).digest('hex');
-    const order = { ord, pid, plan: planId, name: plan.name, price: plan.price, n: plan.n, amount, st: 'ready', at: L.kst(now), ts: now };
+    const hs = await hashState(store), hashKey = hashOf(HASH_KINDS[hs.i], c.mid + ed + amount + c.mkey);
+    const order = { ord, pid, plan: planId, name: plan.name, price: plan.price, n: plan.n, amount, st: 'ready', at: L.kst(now), ts: now, hv: hs.i };
     await store.call(['SET', key(ord), JSON.stringify(order), 'EX', '7200']);
     return { status: 200, j: { ok: true, base: BASE, sdk: SDK, data: { merchantId: c.mid, productName: '건축ON ' + plan.name, orderNumber: ord, amount, payMethod: 'card', returnUrl: origin + '/api/pay-return', ediDate: ed, hashKey } } };
 }
@@ -72,6 +78,19 @@ async function ret(store, form, fetchFn) {
     if (o.st === 'paid') return { to: '/#paid=' + ord };
     if (o.st === 'confirmed') { return (await settle(store, o)) ? { to: '/#paid=' + ord } : { to: '/#paid=' + ord }; }
     const c = conf(), code = String(form.resultCode || ''), pk = String(form.paymentKey || '');
+    // 표기 방식 자동 맞추기: E003 이면 다음 방식으로, 그 밖의 응답이면(해시는 통과) 지금 방식을 확정
+    try {
+        const hs = await hashState(store), msgTxt = String(form.message || '');
+        if ((code === 'E003' || /HASH/i.test(msgTxt)) && !hs.ok && Number.isInteger(o.hv)) {
+            const tried = [...new Set(hs.tried.concat([o.hv]))];
+            await plog(store, { t: '해시 불일치', ord, kind: HASH_KINDS[o.hv] });
+            if (tried.length >= HASH_KINDS.length) { await store.call(['SET', HKEY, JSON.stringify({ i: 0, ok: false, tried: [] })]); return fail('가맹점 키가 맞지 않아요 · Vercel 의 KORPAY_MID, KORPAY_MKEY 값을 코페이에서 받은 그대로 다시 넣어주세요'); }
+            const next = HASH_KINDS.findIndex((_, i) => !tried.includes(i));
+            if (o.hv === hs.i) await store.call(['SET', HKEY, JSON.stringify({ i: next, ok: false, tried })]);
+            return fail('결제 연결 방식을 바꿨어요 · 한 번 더 눌러주세요 (' + tried.length + '/' + HASH_KINDS.length + ')');
+        }
+        if (code !== 'E003' && !/HASH/i.test(msgTxt) && !hs.ok && Number.isInteger(o.hv) && o.hv === hs.i) await store.call(['SET', HKEY, JSON.stringify({ i: o.hv, ok: true, tried: [] })]);
+    } catch (e) { /* 표기 기억 실패는 결제 처리에 영향 없음 */ }
     if (code !== '0000' || !pk) { await plog(store, { t: '인증 실패', ord, code, msg: String(form.message || '').slice(0, 80) }); return fail(code === 'E111' ? '결제를 취소했어요' : (String(form.message || '') || '카드 인증에 실패했어요')); }
     if (String(form.merchantId || '') !== c.mid || +form.amount !== o.amount) { await plog(store, { t: '인증값 불일치', ord, amount: String(form.amount || '') }); return fail('결제 정보가 주문과 달라요 · 다시 시도해 주세요'); }
     if ((await store.call(['SET', 'kon:paylock:' + ord, '1', 'NX', 'EX', '180'])) !== 'OK') return fail('결제를 처리하고 있어요 · 잠시 뒤 코인 내역을 봐주세요');
@@ -136,4 +155,4 @@ async function handler(req, res, storeOverride) {
     catch (e) { console.error('결제 주문 생성 오류:', e && e.message); return res.status(500).json({ ok: false, error: '결제를 시작하지 못했어요 · 잠시 뒤 다시 해주세요' }); }
 }
 module.exports = handler;
-module.exports._pay = { init, ret, credit, settle, status, payOn, ediDate, PLANS, payOf };
+module.exports._pay = { init, ret, credit, settle, status, payOn, ediDate, PLANS, payOf, hashOf, HASH_KINDS };
