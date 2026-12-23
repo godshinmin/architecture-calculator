@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const kon = require('./kon.js');
 const L = kon._lib;
+const guard = kon._guard;
 const BASE = 'https://payments.korpay.com/v1';
 const SDK = 'https://payments.korpay.com/js/korpay-sdk.js';
 const PLANS = { one: { name: '1코인', price: 6000, n: 1 }, p10: { name: '10코인', price: 54000, n: 10 }, p20: { name: '20코인', price: 96000, n: 20 } };
@@ -143,6 +144,8 @@ async function handler(req, res, storeOverride) {
         const q = (req.query && req.query.o) || (String(req.url || '').match(/[?&]o=([A-Za-z0-9]+)/) || [])[1];
         // 진단: 키 값 자체는 내보내지 않고, 길이와 지문(해시 앞 8자)만 보여준다. 코페이에서 받은 값과 같은지 비교하는 용도
         if ((req.query && req.query.diag) || /[?&]diag=/.test(String(req.url || ''))) {
+            // 관리자로 로그인한 브라우저에서만 보인다
+            { const u0 = process.env.KV_REST_API_URL, t0 = process.env.KV_REST_API_TOKEN, s0 = storeOverride || (u0 && t0 ? L.makeStore(u0, t0) : null); let adm = false; try { adm = !!(s0 && (await guard.open(s0, req, res)).adm); } catch (e) { adm = false; } if (!adm) return res.status(401).json({ ok: false, error: '관리자로 로그인한 뒤 열어주세요' }); }
             const rm = String(process.env.KORPAY_MID || ''), rk = String(process.env.KORPAY_MKEY || ''), fp = (v) => (v ? crypto.createHash('sha256').update(v, 'utf8').digest('hex').slice(0, 8) : '');
             return res.status(200).json({ ok: true, on: payOn(), mid: { len: rm.trim().length, fp: fp(rm.trim()), space: rm !== rm.trim() }, mkey: { len: rk.trim().length, fp: fp(rk.trim()), space: rk !== rk.trim(), inner: /\s/.test(rk.trim()), quote: /^["']|["']$/.test(rk.trim()), eq: /=+$/.test(rk.trim()) }, live: String(process.env.KORPAY_LIVE || ''), hash: String(process.env.KORPAY_HASH || '') });
         }
@@ -156,7 +159,11 @@ async function handler(req, res, storeOverride) {
     const url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN;
     const store = storeOverride || (url && token ? L.makeStore(url, token) : null);
     if (!store) return res.status(503).json({ ok: false, error: '공용 저장소가 연결되지 않았어요' });
-    try { let body = req.body; if (typeof body === 'string') body = L.parse(body); const r = await init(store, body || {}, originOf(req)); return res.status(r.status).json(r.j); }
+    try { let body = req.body; if (typeof body === 'string') body = L.parse(body);
+        // 로그인한 사무소 본인만 결제를 시작할 수 있다
+        const ss = await guard.open(store, req, res);
+        if (!ss.pid || ss.pid !== String((body && body.pid) || '')) return res.status(401).json({ ok: false, error: '사무소로 다시 로그인한 뒤 결제해 주세요' });
+        const r = await init(store, body || {}, originOf(req)); return res.status(r.status).json(r.j); }
     catch (e) { console.error('결제 주문 생성 오류:', e && e.message); return res.status(500).json({ ok: false, error: '결제를 시작하지 못했어요 · 잠시 뒤 다시 해주세요' }); }
 }
 module.exports = handler;

@@ -8,8 +8,9 @@
 // POST /api/kon {a:'admin', password}             → 관리자 비밀번호 확인
 // POST /api/kon {a:'reset', password}             → 전체 비우기 (관리자, 테스트 초기화용)
 //
-// 베타 한계: 권한 검사는 화면에서 하고, 서버는 "합치기"만 책임집니다.
-// 정식 공개 전에는 서버에서 로그인·권한·연락처 공개 범위를 검사하도록 바꿔야 합니다.
+// v138: 서버가 로그인(사무소 코드·휴대폰 인증·카카오·관리자)을 확인하고, 보는 사람에 따라 자료를 걸러서 내려준다.
+//       올라오는 변경도 본인 것만 받는다. 규칙은 api/_guard.js 에 있다.
+// POST /api/kon {a:'plogin', code} · {a:'kklogin'} · {a:'kklink'} · {a:'logout', what:'p'|'a'|'c'}
 
 const K = { L: 'kon:L', P: 'kon:P', M: 'kon:M', V: 'kon:V', LOCK: 'kon:lock' };
 const MAX_PROPS = 5;
@@ -124,7 +125,7 @@ function mergeMisc(m, ops) {
         let list = Array.isArray(m[k]) ? m[k] : [];
         const op = ops && ops[k];
         if (op) {
-            (op.up || []).forEach(it => { if (!it || it.id == null) return; const i = list.findIndex(x => String(x.id) === String(it.id)); if (i >= 0) list[i] = it; else list.unshift(it); });
+            (op.up || []).forEach(it => { if (!it || it.id == null) return; const i = list.findIndex(x => String(x.id) === String(it.id)); if (i >= 0) { if (list[i] && list[i]._o && !it._o) it = Object.assign({}, it, { _o: list[i]._o }); list[i] = it; } else list.unshift(it); });
             if (Array.isArray(op.del) && op.del.length) list = list.filter(x => !op.del.map(String).includes(String(x.id)));
         }
         m[k] = list.slice(0, 500);
@@ -178,6 +179,8 @@ async function withLock(store, fn) {
 
 /* ---------- 문자 알림 (관리자가 켠 경우에만) ---------- */
 const crypto = require('crypto');
+const guard = require('./_guard.js');
+const CLIENT_MIN = 138;
 const mobile = (p) => { const d = String(p || '').replace(/\D/g, ''); return /^01[016789]\d{7,8}$/.test(d) ? d : ''; };
 
 // 한글 2바이트 기준 90바이트 이하면 단문(SMS)으로 보내 요금을 줄임
@@ -323,30 +326,45 @@ function buildSms(events, partners, origin) {
     return out;
 }
 
-async function push(store, body, origin) {
+async function push(store, body, origin, sess) {
     return withLock(store, async () => {
+        const base = await readAll(store);
+        sess = sess || { sid: 'test', ph: [], kid: '', pid: '', role: '', sc: '', adm: 0, open: true };
         const inL = (Array.isArray(body.leads) ? body.leads : []).filter(x => x && x.id != null).slice(0, 200);
         const inP = (Array.isArray(body.partners) ? body.partners : []).filter(x => x && (x.id != null || (x.rec && x.rec.id != null))).slice(0, 200);
         const refunds = [], events = [], denied = [], charges = [];
         // 관리자만 할 수 있는 변경(사무소 등록·삭제, 코인 충전, 권한 열고 닫기, 가입 승인, 구매 확인·환불, 알림 스위치)은 관리자 비밀번호가 함께 올 때만 반영한다
-        const isAdmin = !!process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD;
+        const v = guard.viewer(sess, base.partners, base.misc);
+        const isAdmin = (!!process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD) || v.adm || sess.open === true;
+        if (isAdmin) v.adm = true;
+        const ctx = { v, isAdmin, partners: base.partners, leads: base.leads, denied, extraHold: {}, sent: {}, newLeads: 0 };
         if (inL.length) {
             const cur = await hget(store, K.L, inL.map(x => x.id));
+            // 새 요청은 한 브라우저에서 1시간 10건, 전체 1시간 150건까지 (알림 문자가 사무소 전체로 나가기 때문)
+            let newOk = true;
+            if (!isAdmin && inL.some(l => !cur[String(l.id)] && !l._del)) newOk = !(await guard.limit(store, 'kon:nl:' + v.sid, 10, 3600)) && !(await guard.limit(store, 'kon:nlg', 150, 3600));
             const args = ['HSET', K.L];
             inL.forEach(l => {
-                mergeLead.charges = charges; let m; try { m = mergeLead(cur[String(l.id)], l, refunds, events); } finally { mergeLead.charges = null; }
+                const st0 = cur[String(l.id)];
+                if (!st0 && !isAdmin && !newOk) { denied.push('요청 접수(잠시 뒤 다시)'); return; }
+                const g = guard.guardLead(st0, l, ctx); if (!g) return;
+                mergeLead.charges = charges; let m; try { m = mergeLead(st0, g, refunds, events); } finally { mergeLead.charges = null; }
                 let s = JSON.stringify(m);
                 if (s.length > 700000) { m.photos = []; m.photosCut = true; s = JSON.stringify(m); }
                 args.push(String(l.id), s);
             });
-            await store.call(args);
+            if (args.length > 2) await store.call(args);
         }
         // 사무소: 보낸 것 + 반환 대상
         const pOps = {};
-        inP.forEach(x => { const rec = x.rec || null, id = String(rec ? rec.id : x.id); const d = Object.assign({}, x.d || {}); if (!isAdmin && +d.credit > 0) { d.credit = 0; denied.push('코인 충전'); } if (!isAdmin) { if (+d.credit < 0) d.credit = 0; if (d.chosen) d.chosen = 0; } /* 차감과 상담 횟수는 아래에서 서버가 직접 계산한다 */ pOps[id] = { rec, d, ch: Array.isArray(x.ch) ? x.ch : null }; });
+        inP.forEach(x => { const rec = x.rec || null, id = String(rec ? rec.id : x.id); const d = Object.assign({}, x.d || {});
+            if (!isAdmin) { const g = guard.guardPartner(base.partners.find(p => p && String(p.id) === id), { rec, d, ch: Array.isArray(x.ch) ? x.ch : null }, ctx); if (g) pOps[id] = g; return; }
+            if (!isAdmin && +d.credit > 0) { d.credit = 0; denied.push('코인 충전'); } if (!isAdmin) { if (+d.credit < 0) d.credit = 0; if (d.chosen) d.chosen = 0; } /* 차감과 상담 횟수는 아래에서 서버가 직접 계산한다 */ pOps[id] = { rec, d, ch: Array.isArray(x.ch) ? x.ch : null }; });
         const logAdd = {};
         charges.forEach(c => { if (c.pid == null) return; const id = String(c.pid), o = pOps[id] || (pOps[id] = { rec: null, d: {} }); o.d.credit = (+o.d.credit || 0) - c.n; if (c.chosen) o.d.chosen = (+o.d.chosen || 0) + 1; (logAdd[id] = logAdd[id] || []).push(c); });
         refunds.forEach(r => { const o = pOps[r.pid] || (pOps[r.pid] = { rec: null, d: {} }); o.d.credit = (+o.d.credit || 0) + r.n; o.d.sent = (+o.d.sent || 0) - 1; });
+        // 제안 수는 서버가 받아들인 제안만 센다
+        Object.keys(ctx.sent).forEach(id => { const o = pOps[id] || (pOps[id] = { rec: null, d: {} }); o.d.sent = (+o.d.sent || 0) + ctx.sent[id]; });
         const pids = Object.keys(pOps);
         if (pids.length) {
             const cur = await hget(store, K.P, pids);
@@ -371,11 +389,8 @@ async function push(store, body, origin) {
         if (body.misc && typeof body.misc === 'object') {
             const prevM = parse(await store.call(['GET', K.M])) || {};
             if (!isAdmin) {
-                const mm = body.misc;
-                if (mm.notify) { delete mm.notify; denied.push('알림 스위치'); }
-                if (mm.apps) { const n0 = (mm.apps.up || []).length; mm.apps.up = (mm.apps.up || []).filter(a => { if (!a || a.id == null) return false; const old = (prevM.apps || []).find(x => String(x.id) === String(a.id)); return old ? (old.status === a.status && String(old.pid || '') === String(a.pid || '')) : a.status === '신규'; }); if (mm.apps.up.length !== n0 || (mm.apps.del || []).length) denied.push('가입 문의 처리'); mm.apps.del = []; }
-                if (mm.buys) { const n0 = (mm.buys.up || []).length; mm.buys.up = (mm.buys.up || []).filter(x => x && x.id != null && x.st === '대기' && !(prevM.buys || []).some(y => String(y.id) === String(x.id))); if (mm.buys.up.length !== n0 || (mm.buys.del || []).length) denied.push('구매 신청 처리'); mm.buys.del = []; }
-                if (mm.admins) { delete mm.admins; denied.push('관리자 목록'); }
+                body.misc = guard.guardMisc(body.misc, prevM, ctx) || {};
+                if (body.misc.apps && (await guard.limit(store, 'kon:na:' + v.sid, 3, 86400))) { delete body.misc.apps; denied.push('가입 신청(오늘은 더 보낼 수 없어요)'); }
             }
             const up = (body.misc.apps && Array.isArray(body.misc.apps.up)) ? body.misc.apps.up : [];
             up.forEach(a => { if (!a || a.id == null) return; const old = (prevM.apps || []).find(x => String(x.id) === String(a.id)); if ((a.status === '승인' || a.status === '반려') && (!old || old.status !== a.status)) always.push({ t: 'app', app: a }); });
@@ -387,7 +402,7 @@ async function push(store, body, origin) {
         }
         await store.call(['INCR', K.V]);
         const all = await readAll(store);
-        if (denied.length) all.denied = [...new Set(denied)];
+        const out = { all, denied: [...new Set(denied)], sess, pw: isAdmin };
         const on = !(all.misc && all.misc.notify && all.misc.notify.on === false); // 문자 알림 스위치 (기본값: 켜짐)
         const kkSw = !!(all.misc && all.misc.notify && all.misc.notify.kk === true), any = on || kkSw; // 카카오 알림톡 스위치는 문자와 따로 켜고 끈다
         const evs = always.concat(any ? events : []);
@@ -402,11 +417,19 @@ async function push(store, body, origin) {
                 const list = la.concat(le);
                 if (!list.length) await smsLog(store, { t: '건너뜀', why: '받을 번호 없음 (' + evs.map(e => e.t === 'lead' ? '새 요청: 번호 등록된 사무소 없음' : e.t === 'prop' ? '제안 도착: 고객 번호 형식 오류' : e.t === 'chosen' ? '상담 신청: 사무소 번호 없음' : e.t === 'opened' ? '제안 열람: 사무소 번호 없음' : (e.t === 'buy' || e.t === 'appnew') ? '관리자 알림: ADMIN_PHONES 미설정' : '가입 결과: 신청자 번호 오류').join(', ') + ')' });
                 else if (n > 400) await smsLog(store, { t: '건너뜀', why: '시간당 발송 한도 초과' });
-                else { sendAll.noSms = !on; sendAll.noKk = !(all.misc && all.misc.notify && all.misc.notify.kk === true); /* 알림톡은 관리자가 켰을 때만. 기본은 문자 */ all.sms = await sendAll(store, list); }
+                else { sendAll.noSms = !on; sendAll.noKk = !(all.misc && all.misc.notify && all.misc.notify.kk === true); /* 알림톡은 관리자가 켰을 때만. 기본은 문자 */ out.sms = await sendAll(store, list); }
             } catch (e) { console.error('알림 처리 오류:', e && e.message); }
         }
-        return all;
+        return out;
     });
+}
+// 저장 결과를 보낸 사람이 볼 수 있는 범위로 걸러서 돌려준다
+function pushView(out) {
+    const v = guard.viewer(out.sess, out.all.partners, out.all.misc); if (out.pw) v.adm = true;
+    const r = guard.viewAll(out.all, v);
+    if (out.denied.length) r.denied = out.denied;
+    if (out.sms !== undefined) r.sms = out.sms;
+    return r;
 }
 
 /* ---------- 48시간 미열람 코인 자동 반환 ---------- */
@@ -450,22 +473,79 @@ async function handler(req, res, storeOverride) {
     const store = storeOverride || (url && token ? makeStore(url, token) : null);
     if (!store) return res.status(503).json({ ok: false, error: '공용 저장소 환경변수 미설정 (KV_REST_API_URL / KV_REST_API_TOKEN)' });
     try {
+        const old = () => res.status(426).json({ ok: false, reload: true, error: '새 버전이 나왔어요 · 화면을 새로고침해 주세요' });
         if (req.method === 'GET') {
+            const q = req.query || {};
+            if (!(+q.c >= CLIENT_MIN)) return old();
+            const ss = await guard.open(store, req, res);
             try { await sweep(store, Date.now()); } catch (e) { console.error('자동 반환 검사 오류:', e && e.message); }
-            const cv = req.query && req.query.v;
-            if (cv != null && cv !== '') { const v = +(await store.call(['GET', K.V])) || 0; if (String(v) === String(cv)) return res.status(200).json({ ok: true, same: true, v }); }
-            const s = await readAll(store);
-            return res.status(200).json(Object.assign({ ok: true }, s));
+            const cv = q.v;
+            // 바뀐 것이 없고 보는 사람도 그대로면 자료를 다시 내려주지 않는다
+            if (cv != null && cv !== '') { const v = +(await store.call(['GET', K.V])) || 0; if (String(v) === String(cv) && ss.wv === v && ss.w && ss.w === String(q.w || '')) return res.status(200).json({ ok: true, same: true, v }); }
+            const all = await readAll(store), vw = guard.viewer(ss, all.partners, all.misc);
+            if (ss.w !== vw.w || ss.wv !== all.v) { ss.w = vw.w; ss.wv = all.v; await guard.save(store, ss); }
+            return res.status(200).json(Object.assign({ ok: true }, guard.viewAll(all, vw)));
         }
         if (req.method === 'POST') {
             let body = req.body; if (typeof body === 'string') body = parse(body);
             if (!body || typeof body !== 'object') return res.status(400).json({ ok: false, error: '잘못된 요청 형식' });
-            if (body.a === 'push') { const host = req.headers && (req.headers['x-forwarded-host'] || req.headers.host); const s = await push(store, body, host ? 'https://' + host : ''); return res.status(200).json(Object.assign({ ok: true }, s)); }
+            // 다른 사이트의 화면이 이 주소로 요청을 보내지 못하게 한다
+            { const o = String((req.headers && req.headers.origin) || ''), h = String((req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || ''); if (o && h && o.replace(/^https?:\/\//, '') !== h) return res.status(403).json({ ok: false, error: '허용되지 않은 요청입니다.' }); }
+            const ss = await guard.open(store, req, res);
+            const bind = async () => { ss.wv = null; await guard.save(store, ss); };
+            if (body.a === 'push') {
+                if (!(+body.c >= CLIENT_MIN)) return old();
+                if (process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD && !ss.adm) { ss.adm = Date.now(); await bind(); }
+                const host = req.headers && (req.headers['x-forwarded-host'] || req.headers.host);
+                const out = await push(store, body, host ? 'https://' + host : '', ss), r = pushView(out);
+                if (ss.w !== r.me.w || ss.wv !== out.all.v) { ss.w = r.me.w; ss.wv = out.all.v; await guard.save(store, ss); }
+                return res.status(200).json(Object.assign({ ok: true }, r));
+            }
+            if (body.a === 'me') { const all = await readAll(store); return res.status(200).json({ ok: true, me: guard.meOf(guard.viewer(ss, all.partners, all.misc)) }); }
+            // 사무소 로그인: 코드는 서버만 알고 있고, 맞으면 이 브라우저를 그 사무소로 적어 둔다
+            if (body.a === 'plogin') {
+                if ((await guard.limit(store, 'kon:pl:' + ss.sid, 10, 600)) || (await guard.limit(store, 'kon:pli:' + guard.ipOf(req), 40, 600))) return res.status(429).json({ ok: false, error: '시도가 너무 많아요 · 10분 뒤에 다시 해주세요' });
+                const hit = guard.findByCode((await readAll(store)).partners, body.code);
+                if (!hit) { await new Promise(r => setTimeout(r, 700)); return res.status(200).json({ ok: false, error: '코드가 맞지 않아요 · 다시 확인해주세요' }); }
+                if (!hit.pa.on) return res.status(200).json({ ok: false, closed: true, error: '제안 권한이 닫혀 있는 사무소예요 · 건축ON에 문의해주세요' });
+                ss.pid = String(hit.pa.id); ss.role = hit.st ? '직원' : '대표'; ss.sc = hit.st ? String(hit.st.c) : ''; await bind();
+                return res.status(200).json({ ok: true, pid: ss.pid, role: ss.role, sc: ss.sc, name: hit.st ? String(hit.st.n || '') : '' });
+            }
+            // 카카오 로그인으로 사무소 들어가기 (카카오 계정은 /api/kakao/callback 에서 서버가 확인해 적어 둔 값만 쓴다)
+            if (body.a === 'kklogin') {
+                if (!ss.kid) return res.status(200).json({ ok: false, error: '카카오 로그인을 먼저 해주세요' });
+                const pa = (await readAll(store)).partners.find(p => p && !p._del && String(p.kid || '') === ss.kid);
+                if (!pa) return res.status(200).json({ ok: false, none: true, error: '이 카카오 계정에 연결된 사무소가 없어요' });
+                if (!pa.on) return res.status(200).json({ ok: false, closed: true, error: '제안 권한이 닫혀 있는 사무소예요 · 건축ON에 문의해주세요' });
+                ss.pid = String(pa.id); ss.role = '대표'; ss.sc = ''; await bind();
+                return res.status(200).json({ ok: true, pid: ss.pid, role: '대표', sc: '', name: '' });
+            }
+            // 로그인한 사무소에 카카오 계정 연결
+            if (body.a === 'kklink') {
+                if (!ss.kid) return res.status(200).json({ ok: false, error: '카카오 로그인을 먼저 해주세요' });
+                const r = await withLock(store, async () => {
+                    const all = await readAll(store), vw = guard.viewer(ss, all.partners, all.misc);
+                    if (!vw.pid || vw.role === '직원') return { ok: false, login: true, error: '먼저 코드로 로그인해 주세요' };
+                    if (all.partners.some(p => p && !p._del && String(p.kid || '') === ss.kid && String(p.id) !== vw.pid)) return { ok: false, used: true, error: '이미 다른 사무소에 연결된 카카오 계정이에요' };
+                    const me = all.partners.find(p => String(p.id) === vw.pid); me.kid = ss.kid; me.kname = ss.kn || ''; me._u = Date.now();
+                    await store.call(['HSET', K.P, String(me.id), JSON.stringify(me)]); await store.call(['INCR', K.V]);
+                    return { ok: true };
+                });
+                return res.status(200).json(r);
+            }
+            if (body.a === 'logout') {
+                const w = String(body.what || '');
+                if (w === 'p' || w === 'all') { ss.pid = ''; ss.role = '대표'; ss.sc = ''; }
+                if (w === 'a' || w === 'all') ss.adm = 0;
+                if (w === 'c' || w === 'all') { ss.ph = []; ss.kid = ''; ss.kn = ''; }
+                await bind(); return res.status(200).json({ ok: true });
+            }
             if (body.a === 'otp') {
                 const to = mobile(body.phone);
                 if (!to) return res.status(400).json({ ok: false, error: '휴대폰 번호를 정확히 입력해 주세요.' });
                 const miss = ['NCP_ACCESS_KEY', 'NCP_SECRET_KEY', 'NCP_SERVICE_ID', 'NCP_SENDER'].filter(k => !process.env[k]);
                 if (miss.length && !module.exports._sms) return res.status(200).json({ ok: false, error: '문자 발송이 설정되지 않았어요.' });
+                if ((await guard.limit(store, 'kon:otps:' + ss.sid, 10, 3600)) || (await guard.limit(store, 'kon:otpi:' + guard.ipOf(req), 30, 3600)) || (await guard.limit(store, 'kon:otpg', 300, 3600))) return res.status(429).json({ ok: false, error: '인증번호 요청이 많아요. 잠시 뒤 다시 시도해 주세요.' });
                 const rk = 'kon:otpn:' + to, n = +(await store.call(['INCR', rk])) || 0;
                 if (n === 1) await store.call(['EXPIRE', rk, '600']);
                 if (n > 5) return res.status(429).json({ ok: false, error: '인증번호 요청이 많아요. 10분 뒤 다시 시도해 주세요.' });
@@ -482,6 +562,7 @@ async function handler(req, res, storeOverride) {
                 if (o.n >= 5) { await store.call(['DEL', key]); return res.status(200).json({ ok: false, error: '여러 번 틀렸어요. 인증번호를 다시 받아 주세요.' }); }
                 if (String(body.code || '').trim() !== o.c) { o.n++; await store.call(['SET', key, JSON.stringify(o), 'EX', '300']); return res.status(200).json({ ok: false, error: '인증번호가 맞지 않아요.' }); }
                 await store.call(['DEL', key]);
+                if (!ss.ph.includes(to)) { ss.ph = [to].concat(ss.ph).slice(0, 5); } await bind(); // 인증된 번호를 이 브라우저에 적어 둔다 → 그 번호로 접수한 요청을 볼 수 있다
                 return res.status(200).json({ ok: true });
             }
             // 가입 신청 서류(개업필증·자격증) 사진: 신청할 때 한 번만 올릴 수 있고, 관리자만 열어볼 수 있다
@@ -510,9 +591,11 @@ async function handler(req, res, storeOverride) {
                 return res.status(200).json(img ? { ok: true, img } : { ok: false, error: '첨부된 서류가 없어요.' });
             }
             if (body.a === 'admin' || body.a === 'reset' || body.a === 'smstest' || body.a === 'smslog') {
+                if (await guard.limit(store, 'kon:adi:' + guard.ipOf(req), 60, 600)) return res.status(429).json({ ok: false, error: '시도가 너무 많아요 · 10분 뒤에 다시 해주세요' });
                 const pw = process.env.ADMIN_PASSWORD;
                 if (!pw) return res.status(500).json({ ok: false, error: 'ADMIN_PASSWORD 미설정' });
                 if (String(body.password || '') !== pw) { await new Promise(r => setTimeout(r, 800)); return res.status(401).json({ ok: false, error: '비밀번호가 올바르지 않습니다.' }); }
+                if (body.a === 'admin') { ss.adm = Date.now(); await bind(); }
                 if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); const log = (Array.isArray(L) ? L : []).map(parse).filter(Boolean); await Promise.all(log.filter(x => x.rid).slice(0, 8).map(async x => { x.res = await kkResult(x.rid); })); return res.status(200).json({ ok: true, log, kakao: await kkStatus(store) }); }
                 if (body.a === 'smstest') {
                     const to = mobile(body.phone);
@@ -539,4 +622,5 @@ async function handler(req, res, storeOverride) {
 module.exports = handler;
 module.exports._kk = { kkFill, sendKakao, sendAll, kkOn, kkStatus };
 module.exports._lib = { makeStore, withLock, hget, parse, kst, K, mergeMisc, sendSms, mobile };
-module.exports._test = { sweep, mergeLead, mergePartner, mergeMisc, push, readAll, buildSms };
+module.exports._test = { sweep, mergeLead, mergePartner, mergeMisc, push, pushView, readAll, buildSms };
+module.exports._guard = guard;

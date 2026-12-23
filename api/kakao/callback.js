@@ -3,7 +3,7 @@
 // 전화번호는 카카오 심사(비즈 앱 + 전화번호 동의항목)를 통과해야 내려옵니다. 없으면 이름만 넘깁니다.
 
 function back(res, frag) {
-    res.setHeader('Set-Cookie', 'kk_state=; Path=/api/kakao; Max-Age=0; HttpOnly; Secure; SameSite=Lax');
+    { const cur = res.getHeader && res.getHeader('Set-Cookie'), list = cur ? (Array.isArray(cur) ? cur.slice() : [String(cur)]) : []; list.push('kk_state=; Path=/api/kakao; Max-Age=0; HttpOnly; Secure; SameSite=Lax'); res.setHeader('Set-Cookie', list); }
     res.setHeader('Cache-Control', 'no-store');
     res.writeHead(302, { Location: '/#' + frag });
     res.end();
@@ -49,6 +49,12 @@ module.exports = async function handler(req, res) {
         const acc = uj.kakao_account || {};
         const name = String(acc.name || (acc.profile && acc.profile.nickname) || '').slice(0, 20);
         const payload = { id: String(uj.id), n: name, p: normPhone(acc.phone_number) };
+        // 서버가 직접 확인한 카카오 계정을 이 브라우저에 적어 둔다. 화면이 주소(#kk=…)로 넘겨받는 값은 표시용일 뿐, 권한은 이 기록으로만 정한다.
+        try {
+            const kon = require('../kon.js'), u = process.env.KV_REST_API_URL, t = process.env.KV_REST_API_TOKEN;
+            const store = module.exports._store || (u && t ? kon._lib.makeStore(u, t) : null);
+            if (store) { const ss = await kon._guard.open(store, req, res); ss.kid = payload.id; ss.kn = name; const ph = kon._guard.mobile(payload.p); if (ph && !ss.ph.includes(ph)) ss.ph = [ph].concat(ss.ph).slice(0, 5); ss.wv = null; await kon._guard.save(store, ss); }
+        } catch (e) { console.error('카카오 로그인 기록 오류:', e && e.message); }
         return back(res, 'kk=' + Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url'));
     } catch (e) {
         console.error('카카오 로그인 오류:', e && e.message);

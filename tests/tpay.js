@@ -1,0 +1,14 @@
+const assert=require('assert'); process.env.ADMIN_PASSWORD='adm-pw-test'; process.env.KORPAY_MID='m'; process.env.KORPAY_MKEY='k'; process.env.KORPAY_LIVE='1';
+const R=require('path').join(__dirname,'..')+'/'; const kon=require(R+'api/kon.js'), pay=require(R+'api/pay.js'); const {mem,browser}=require('./mem.js');
+(async()=>{ const st=mem(); const adm=browser(kon,st), off=browser(kon,st);
+  await adm.post({a:'admin',password:'adm-pw-test'}); await adm.push({pw:'adm-pw-test',partners:[{rec:{id:'pA',ts:1,code:'11111',name:'A',on:true,credit:5,sent:0,chosen:0,won:0}}]});
+  const call=async(cookie,method,body,query)=>{ let status=200,j=null; const h={}; const req={method,headers:{cookie,host:'kon.test','x-forwarded-proto':'https'},body,query:query||{},url:'/api/pay'+(query&&query.diag?'?diag=1':'')}; const res={setHeader:(k,v)=>{h[k]=v;},getHeader:k=>h[k],status:s=>{status=s;return res;},json:x=>{j=x;return res;}}; await pay(req,res,st); return {status,j}; };
+  assert.strictEqual((await call('', 'POST', {pid:'pA',plan:'one'})).status,401,'로그인 없이 결제 시작 불가');
+  await off.post({a:'plogin',code:'11111'});
+  const r=await call(off.cookie(),'POST',{pid:'pA',plan:'one'}); assert.ok(r.j.ok&&r.j.data.amount===6600,'본인 사무소 결제 시작');
+  assert.strictEqual((await call(off.cookie(),'POST',{pid:'pX',plan:'one'})).status,401,'남의 사무소로 결제 시작 불가');
+  assert.strictEqual((await call(off.cookie(),'GET',null,{diag:'1'})).status,401,'키 진단은 관리자만');
+  assert.strictEqual((await call(adm.cookie(),'GET',null,{diag:'1'})).status,200,'관리자 키 진단');
+  assert.ok((await call('', 'GET', null, {})).j.on===true,'결제 켜짐 여부는 공개');
+  console.log('결제 보호 검사 통과');
+})().catch(e=>{console.error('실패:',e.message);process.exit(1);});
