@@ -9,6 +9,10 @@
 
 export const config = { matcher: '/:path*' };
 
+// 2026-12-24 공개 전환: 입장 비밀번호 없이 누구나 들어올 수 있다.
+// 다시 잠그려면 아래 값을 false 로 바꿔 배포하면 된다 (GATE_PASSWORD 는 그대로 남아 있다).
+const OPEN = true;
+
 // 기본 입장 비밀번호의 SHA-256 (원문은 소스에 없음). GATE_PASSWORD 를 설정하면 더 이상 쓰이지 않는다.
 const BUILTIN_SHA256 = ''; // 내장 기본 비밀번호는 제거됨 (2026-12-01). 입장 비밀번호는 GATE_PASSWORD 로만 정한다.
 const COOKIE = 'kon_gate';
@@ -112,6 +116,11 @@ export default async function middleware(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const pws = passwords();
   const path = url.pathname;
+
+  if (OPEN) {
+    if (path === '/__gate/status') return json({ gate: 'off' });
+    return new Response(null, { headers: { 'x-middleware-next': '1' } });
+  }
 
   // 잠금 상태 확인용(비밀 정보 없음)
   const ready = pws.length > 0 || builtinOn();

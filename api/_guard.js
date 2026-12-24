@@ -40,12 +40,12 @@ async function open(store, req, res) {
     }
     const sid = sha('kon-s:' + c).slice(0, 32);
     const rec = parse(await store.call(['GET', 'kon:s:' + sid])) || {};
-    const s = { sid, ph: Array.isArray(rec.ph) ? rec.ph.map(mobile).filter(Boolean).slice(0, 5) : [], kid: str(rec.kid, 30), pid: str(rec.pid, 40), role: rec.role === '직원' ? '직원' : '대표', sc: str(rec.sc, 12), adm: +rec.adm || 0, kn: str(rec.kn, 20), w: str(rec.w, 12), wv: rec.wv == null ? null : +rec.wv };
-    if (s.adm && Date.now() - s.adm > ADM_MS) s.adm = 0;
+    const s = { sid, ph: Array.isArray(rec.ph) ? rec.ph.map(mobile).filter(Boolean).slice(0, 5) : [], kid: str(rec.kid, 30), pid: str(rec.pid, 40), role: rec.role === '직원' ? '직원' : '대표', sc: str(rec.sc, 12), adm: +rec.adm || 0, kn: str(rec.kn, 20), w: str(rec.w, 12), wa: str(rec.wa, 12), ak: str(rec.ak, 40), wv: rec.wv == null ? null : +rec.wv };
+    if (s.adm && Date.now() - s.adm > ADM_MS) { s.adm = 0; s.ak = ''; }
     return s;
 }
 async function save(store, s) {
-    const rec = { ph: s.ph, kid: s.kid, pid: s.pid, role: s.role, sc: s.sc, adm: s.adm || 0, kn: s.kn || '', w: s.w || '', wv: s.wv == null ? null : s.wv };
+    const rec = { ph: s.ph, kid: s.kid, pid: s.pid, role: s.role, sc: s.sc, adm: s.adm || 0, kn: s.kn || '', w: s.w || '', wa: s.wa || '', ak: s.adm ? (s.ak || '') : '', wv: s.wv == null ? null : s.wv };
     await store.call(['SET', 'kon:s:' + s.sid, JSON.stringify(rec), 'EX', String(DAYS * 86400)]);
 }
 // 한도: 정해진 시간 안에 n번까지
@@ -54,6 +54,10 @@ async function limit(store, key, max, sec) {
     if (n === 1) await store.call(['EXPIRE', key, String(sec)]);
     return n > max;
 }
+function admLogin(s) { s.adm = Date.now(); if (!s.ak) s.ak = crypto.randomBytes(16).toString('hex'); return s.ak; }
+const admOk = (s, k) => !!s.adm && !!s.ak && String(k || '') === s.ak;
+// 이 요청을 보낸 탭이 관리자 표를 내지 않았으면 관리자가 아닌 것으로 본다
+const asTab = (s, k) => Object.assign({}, s, { adm: admOk(s, k) ? s.adm : 0 });
 function ipOf(req) { return String((req.headers && req.headers['x-forwarded-for']) || 'unknown').split(',')[0].trim().slice(0, 60); }
 
 /* ---------- 보는 사람 확정 ---------- */
@@ -270,4 +274,4 @@ function guardMisc(mm, prevM, ctx) {
     return out;
 }
 
-module.exports = { open, save, limit, ipOf, viewer, viewAll, viewLead, viewPartner, meOf, isMine, findByCode, staffOf, guardLead, guardPartner, guardMisc, holdOf, cleanStaff, cookieOf, addCookie, mobile, normCode, COOKIE };
+module.exports = { admLogin, admOk, asTab, open, save, limit, ipOf, viewer, viewAll, viewLead, viewPartner, meOf, isMine, findByCode, staffOf, guardLead, guardPartner, guardMisc, holdOf, cleanStaff, cookieOf, addCookie, mobile, normCode, COOKIE };

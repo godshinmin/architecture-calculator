@@ -337,6 +337,7 @@ async function push(store, body, origin, sess) {
         const v = guard.viewer(sess, base.partners, base.misc);
         const isAdmin = (!!process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD) || v.adm || sess.open === true;
         if (isAdmin) v.adm = true;
+        const newCodes = new Set();
         const ctx = { v, isAdmin, partners: base.partners, leads: base.leads, denied, extraHold: {}, sent: {}, newLeads: 0 };
         if (inL.length) {
             const cur = await hget(store, K.L, inL.map(x => x.id));
@@ -375,10 +376,16 @@ async function push(store, body, origin, sess) {
                 if (!isAdmin) {
                     if (!st) { denied.push('사무소 등록'); return; }
                     if (op.rec && op.rec._del) { denied.push('사무소 삭제'); op.rec = null; }
-                    if (op.rec) { ['on', 'code', 'own'].forEach(k => { if (st[k] !== undefined && op.rec[k] !== st[k]) { op.rec[k] = st[k]; denied.push('사무소 권한·코드'); } }); if (op.rec.credit !== undefined && typeof op.rec.credit !== typeof st.credit) { op.rec.credit = st.credit; denied.push('코인 방식'); } }
+                    if (op.rec && !op.ch) { ['on', 'code', 'own'].forEach(k => { if (st[k] !== undefined && op.rec[k] !== st[k]) { op.rec[k] = st[k]; denied.push('사무소 권한·코드'); } }); if (op.rec.credit !== undefined && typeof op.rec.credit !== typeof st.credit) { op.rec.credit = st.credit; denied.push('코인 방식'); } }
                 }
                 if (st && op.d && +op.d.chosen && typeof st.chosen !== 'number') st.chosen = 0;
                 const mp = mergePartner(st, op.rec, op.d, op.ch);
+                // 사무소 로그인 코드는 처음 정해진 뒤로 누구도(관리자 화면도) 바꾸지 못한다. 코드 없이 들어온 새 사무소는 서버가 겹치지 않게 정한다
+                if (mp && !mp._del) {
+                    if (st && st.code) mp.code = st.code;
+                    else { const used = new Set(); base.partners.forEach(p => { if (!p || String(p.id) === String(id)) return; used.add(guard.normCode(p.code)); (Array.isArray(p.staff) ? p.staff : []).forEach(x => { if (x) used.add(guard.normCode(x.c)); }); }); newCodes.forEach(c => used.add(c));
+                        let c = guard.normCode(mp.code); if (!/^[A-Z0-9]{5,8}$/.test(c) || used.has(c)) { do { c = String(crypto.randomInt(10000, 100000)); } while (used.has(c)); } mp.code = c; newCodes.add(c); }
+                }
                 if (logAdd[id] && typeof (st && st.credit) === 'number') { let bal = mp.credit + logAdd[id].reduce((a, c) => a + c.n, 0); const at = kst(Date.now()); logAdd[id].forEach(c => { bal -= c.n; mp.coinLog = (mp.coinLog || []).concat([{ at, d: -c.n, why: (c.why + ' · ' + ((c.lead.brief && c.lead.brief.tname) || '요청') + ' · ' + String(c.lead.region || '').slice(0, 16)), by: '자동', bal, k: c.k }]).slice(-200); }); }
                 else if (logAdd[id] && st && typeof st.credit !== 'number') { /* 무제한 사무소는 차감하지 않는다 */ }
                 args.push(id, JSON.stringify(mp));
@@ -481,9 +488,10 @@ async function handler(req, res, storeOverride) {
             try { await sweep(store, Date.now()); } catch (e) { console.error('자동 반환 검사 오류:', e && e.message); }
             const cv = q.v;
             // 바뀐 것이 없고 보는 사람도 그대로면 자료를 다시 내려주지 않는다
-            if (cv != null && cv !== '') { const v = +(await store.call(['GET', K.V])) || 0; if (String(v) === String(cv) && ss.wv === v && ss.w && ss.w === String(q.w || '')) return res.status(200).json({ ok: true, same: true, v }); }
-            const all = await readAll(store), vw = guard.viewer(ss, all.partners, all.misc);
-            if (ss.w !== vw.w || ss.wv !== all.v) { ss.w = vw.w; ss.wv = all.v; await guard.save(store, ss); }
+            const wk = guard.admOk(ss, q.k) ? 'wa' : 'w'; // 관리자 탭과 일반 탭은 보는 범위가 달라서 따로 기억한다
+            if (cv != null && cv !== '') { const v = +(await store.call(['GET', K.V])) || 0; if (String(v) === String(cv) && ss.wv === v && ss[wk] && ss[wk] === String(q.w || '')) return res.status(200).json({ ok: true, same: true, v }); }
+            const all = await readAll(store), vw = guard.viewer(guard.asTab(ss, q.k), all.partners, all.misc);
+            if (ss[wk] !== vw.w || ss.wv !== all.v) { if (ss.wv !== all.v) { ss.w = ''; ss.wa = ''; } ss[wk] = vw.w; ss.wv = all.v; await guard.save(store, ss); }
             return res.status(200).json(Object.assign({ ok: true }, guard.viewAll(all, vw)));
         }
         if (req.method === 'POST') {
@@ -495,13 +503,16 @@ async function handler(req, res, storeOverride) {
             const bind = async () => { ss.wv = null; await guard.save(store, ss); };
             if (body.a === 'push') {
                 if (!(+body.c >= CLIENT_MIN)) return old();
-                if (process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD && !ss.adm) { ss.adm = Date.now(); await bind(); }
+                const pwOk = !!process.env.ADMIN_PASSWORD && String(body.pw || '') === process.env.ADMIN_PASSWORD;
+                if (pwOk && !(ss.adm && ss.ak)) { guard.admLogin(ss); await bind(); }
+                const k = pwOk ? ss.ak : body.k, wk = guard.admOk(ss, k) ? 'wa' : 'w';
                 const host = req.headers && (req.headers['x-forwarded-host'] || req.headers.host);
-                const out = await push(store, body, host ? 'https://' + host : '', ss), r = pushView(out);
-                if (ss.w !== r.me.w || ss.wv !== out.all.v) { ss.w = r.me.w; ss.wv = out.all.v; await guard.save(store, ss); }
+                const out = await push(store, body, host ? 'https://' + host : '', guard.asTab(ss, k)), r = pushView(out);
+                if (ss[wk] !== r.me.w || ss.wv !== out.all.v) { if (ss.wv !== out.all.v) { ss.w = ''; ss.wa = ''; } ss[wk] = r.me.w; ss.wv = out.all.v; await guard.save(store, ss); }
+                if (pwOk) r.ak = ss.ak;
                 return res.status(200).json(Object.assign({ ok: true }, r));
             }
-            if (body.a === 'me') { const all = await readAll(store); return res.status(200).json({ ok: true, me: guard.meOf(guard.viewer(ss, all.partners, all.misc)) }); }
+            if (body.a === 'me') { const all = await readAll(store); return res.status(200).json({ ok: true, me: guard.meOf(guard.viewer(guard.asTab(ss, body.k), all.partners, all.misc)) }); }
             // 사무소 로그인: 코드는 서버만 알고 있고, 맞으면 이 브라우저를 그 사무소로 적어 둔다
             if (body.a === 'plogin') {
                 if ((await guard.limit(store, 'kon:pl:' + ss.sid, 10, 600)) || (await guard.limit(store, 'kon:pli:' + guard.ipOf(req), 40, 600))) return res.status(429).json({ ok: false, error: '시도가 너무 많아요 · 10분 뒤에 다시 해주세요' });
@@ -536,7 +547,7 @@ async function handler(req, res, storeOverride) {
             if (body.a === 'logout') {
                 const w = String(body.what || '');
                 if (w === 'p' || w === 'all') { ss.pid = ''; ss.role = '대표'; ss.sc = ''; }
-                if (w === 'a' || w === 'all') ss.adm = 0;
+                if (w === 'a' || w === 'all') { ss.adm = 0; ss.ak = ''; }
                 if (w === 'c' || w === 'all') { ss.ph = []; ss.kid = ''; ss.kn = ''; }
                 await bind(); return res.status(200).json({ ok: true });
             }
@@ -595,7 +606,7 @@ async function handler(req, res, storeOverride) {
                 const pw = process.env.ADMIN_PASSWORD;
                 if (!pw) return res.status(500).json({ ok: false, error: 'ADMIN_PASSWORD 미설정' });
                 if (String(body.password || '') !== pw) { await new Promise(r => setTimeout(r, 800)); return res.status(401).json({ ok: false, error: '비밀번호가 올바르지 않습니다.' }); }
-                if (body.a === 'admin') { ss.adm = Date.now(); await bind(); }
+                if (body.a === 'admin') { guard.admLogin(ss); await bind(); return res.status(200).json({ ok: true, ak: ss.ak }); }
                 if (body.a === 'smslog') { const L = await store.call(['LRANGE', 'kon:smslog', '0', '29']); const log = (Array.isArray(L) ? L : []).map(parse).filter(Boolean); await Promise.all(log.filter(x => x.rid).slice(0, 8).map(async x => { x.res = await kkResult(x.rid); })); return res.status(200).json({ ok: true, log, kakao: await kkStatus(store) }); }
                 if (body.a === 'smstest') {
                     const to = mobile(body.phone);

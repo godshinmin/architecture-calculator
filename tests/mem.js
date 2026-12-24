@@ -22,15 +22,17 @@ function mem() {
 }
 // 브라우저 한 대: 쿠키를 기억하고 /api/kon 을 부른다
 function browser(handler, store) {
-  let cookie = '';
+  let cookie = '', ak = '';
   const call = async (method, body, query) => {
     let status = 200, json = null; const hdr = {};
     const req = { method, headers: { cookie, host: 'kon.test', 'x-forwarded-for': '1.1.1.' + (browser.n || 1) }, body, query: query || {} };
     const res = { setHeader: (k, v) => { hdr[k.toLowerCase()] = v; }, getHeader: k => hdr[k.toLowerCase()], status: s => { status = s; return res; }, json: j => { json = j; return res; }, writeHead: (s, h) => { status = s; Object.assign(hdr, h); }, end: () => {} };
     await handler(req, res, store);
     const sc = hdr['set-cookie']; (Array.isArray(sc) ? sc : sc ? [sc] : []).forEach(l => { const m = /^kon_s=([0-9a-f]+)/.exec(l); if (m) cookie = 'kon_s=' + m[1]; });
+    if (body && body.a === 'admin' && json && json.ak) ak = json.ak;
+    if (body && body.a === 'logout' && (body.what === 'a' || body.what === 'all')) ak = '';
     return { status, j: json };
   };
-  return { pull: (q) => call('GET', null, Object.assign({ c: '138' }, q || {})), post: (b) => call('POST', b), push: (b) => call('POST', Object.assign({ a: 'push', c: 138 }, b)), raw: call, cookie: () => cookie };
+  return { pull: (q) => call('GET', null, Object.assign({ c: '138' }, ak ? { k: ak } : {}, q || {})), post: (b) => call('POST', b), push: (b) => call('POST', Object.assign({ a: 'push', c: 138 }, b)), raw: call, cookie: () => cookie };
 }
 module.exports = { mem, browser };

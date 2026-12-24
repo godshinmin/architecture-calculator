@@ -1954,12 +1954,16 @@ const SY_CV=138; /* 서버가 알아보는 화면 버전: 이보다 낮은 화�
 /* v138: 로그인은 서버가 확인한다. 서버가 알려준 '지금 이 브라우저가 누구인지'(me)에 화면 상태를 맞춘다 */
 function syPost(body){ return fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}).then(r=>r.json().catch(()=>null)).catch(()=>null); }
 async function syNow(){ SY.v=null; SY.w=''; for(let i=0;i<80&&SY.busy;i++) await new Promise(r=>setTimeout(r,100)); await sySync(); }
+/* 관리자 표(ak): 관리자로 로그인한 이 탭만 관리자다. 표가 없어졌으면(12시간 경과 등) 비밀번호로 다시 받는다 */
+function syAdmRebind(){ if(SY.admBusy||!(S.adm&&S.adm.ok)) return; if(!S.adm.pw){ S.adm={ok:false, tab:'dash'}; render(); return; } SY.admBusy=true; syPost({a:'admin', password:S.adm.pw}).then(x=>{ SY.admBusy=false; if(x&&x.ok&&x.ak){ S.adm.ak=x.ak; SY.v=null; sySync(); } else if(x&&x.ok===false){ S.adm={ok:false, tab:'dash'}; render(); toast('관리자 로그인이 풀렸어요 · 다시 로그인해 주세요'); } }); }
 function syMe(j){ const me=j.me||{}; let ch=false; SY.me=me; SY.w=me.w||'';
   if(!SY.loginBusy){
-    if(S.partner&&(me.pid!==S.partner.id||(S.partner.role==='직원')!==(me.role==='직원'))){ S.partner=null; S.pdraft={}; try{ localStorage.removeItem('kon_psess'); }catch(e){} if(PARTNER_VIEWS.includes(S.view)){ S.view='archLogin'; try{ pushRoute(true); }catch(e){} } ch=true; setTimeout(()=>toast('보안을 위해 사무소 로그인을 다시 해주세요'),200); }
-    else if(!S.partner&&me.pid){ syPost({a:'logout', what:'p'}).then(()=>{ SY.v=null; }); }
-    if(S.adm&&S.adm.ok&&!me.adm){ if(S.adm.pw){ SY.loginBusy=true; syPost({a:'admin', password:S.adm.pw}).then(x=>{ SY.loginBusy=false; if(x&&x.ok){ SY.v=null; sySync(); } else { S.adm={ok:false, tab:'dash'}; render(); } }); } else { S.adm={ok:false, tab:'dash'}; ch=true; } }
-    else if(!(S.adm&&S.adm.ok)&&me.adm){ syPost({a:'logout', what:'a'}).then(()=>{ SY.v=null; }); }
+    if(S.partner&&(me.pid!==S.partner.id||(S.partner.role==='직원')!==(me.role==='직원'))){
+      /* 같은 브라우저의 다른 탭에서 다른 사무소로 로그인했으면 그쪽을 따르고, 아니면 이 탭만 로그아웃한다 (서버 기록은 건드리지 않는다) */
+      let ps=null; try{ ps=JSON.parse(localStorage.getItem('kon_psess')||'null'); }catch(e){}
+      if(ps&&me.pid&&ps.id===me.pid&&(ps.role==='직원')===(me.role==='직원')){ S.partner=ps.role==='직원'?{id:ps.id, role:'직원', name:String(ps.name||''), sc:String(ps.sc||'')}:{id:ps.id, role:'대표'}; S.pdraft={}; ch=true; }
+      else { S.partner=null; S.pdraft={}; if(!me.pid){ try{ localStorage.removeItem('kon_psess'); }catch(e){} } if(PARTNER_VIEWS.includes(S.view)){ S.view='archLogin'; try{ pushRoute(true); }catch(e){} } ch=true; setTimeout(()=>toast('사무소 로그인이 풀렸어요 · 다시 로그인해 주세요'),200); } }
+    if(S.adm&&S.adm.ok&&!me.adm) syAdmRebind();
   }
   /* 내 요청 목록은 서버가 '내 것'이라고 확인한 요청 + 아직 서버에 올라가지 않은 방금 접수분 */
   if(Array.isArray(j.mine)){ const srv={}; (j.leads||[]).forEach(l=>{ srv[l.id]=1; }); const mine=j.mine, had=(S.myReqs||[]);
@@ -1992,7 +1996,7 @@ function syLeadOut(l){ const o=Object.assign({},l); if(Array.isArray(o.photos)&&
 function syDiff(){ const sh=SY.sh, now=Date.now(), out={leads:[], partners:[], misc:{}}; let n=0; const seen={};
   DB.leads.forEach(l=>{ seen[l.id]=1; if(!l.ts) l.ts=now; if(sh.L[l.id]!==JSON.stringify(l)){ l._u=now; out.leads.push(syLeadOut(l)); n++; } });
   Object.keys(sh.L).forEach(id=>{ if(!seen[id]){ out.leads.push({id:isNaN(+id)?id:+id, _del:1, _u:now}); n++; } });
-  DB.partners.forEach(p=>{ if(!p.ts) p.ts=now; if(!p.code&&S.adm&&S.adm.ok) p.code=codeNew(); const cur=syP(p), old=sh.P[p.id];
+  DB.partners.forEach(p=>{ if(!p.ts) p.ts=now; const cur=syP(p), old=sh.P[p.id];
     if(!old){ p._u=now; const o=Object.assign({},p); out.partners.push({rec:o}); n++; return; }
     const d={}; let dn=0; SY_C.forEach(k=>{ if(typeof cur.c[k]==='number'&&typeof old.c[k]==='number'&&cur.c[k]!==old.c[k]){ d[k]=cur.c[k]-old.c[k]; dn++; } });
     const ch=cur.js!==old.js; if(ch) p._u=now; if(ch||dn){ const o=Object.assign({},p); let keys=null; if(ch){ try{ const a=JSON.parse(cur.js), b0=JSON.parse(old.js); keys=[...new Set(Object.keys(a).concat(Object.keys(b0)))].filter(k=>k!=='_u'&&JSON.stringify(a[k])!==JSON.stringify(b0[k])); }catch(e){ keys=null; } } out.partners.push(ch?(keys?{rec:o, d, ch:keys}:{rec:o, d}):{id:p.id, d}); n++; } });
@@ -2023,9 +2027,12 @@ async function sySync(){ if(!SY.on) return; if(SY.busy){ SY.again=true; return; 
   try{ let r, d=null; const first=!SY.sh;
     if(!first) d=syDiff(); const pre=sySnap();
     if(d&&d.n) r=await fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({a:'push', c:SY_CV, leads:d.leads, partners:d.partners, misc:d.misc}, (S.adm&&S.adm.ok&&S.adm.pw)?{pw:S.adm.pw}:{}))});
-    else r=await fetch('/api/kon?a=pull&c='+SY_CV+(first||SY.v==null?'':'&v='+SY.v+'&w='+encodeURIComponent(SY.w||'')));
+    else r=await fetch('/api/kon?a=pull&c='+SY_CV+((S.adm&&S.adm.ok&&S.adm.ak)?'&k='+S.adm.ak:'')+(first||SY.v==null?'':'&v='+SY.v+'&w='+encodeURIComponent(SY.w||'')));
     const j=await r.json(); if(j&&j.reload&&!SY.reAsk){ SY.reAsk=true; toast('새 버전이 나왔어요 · 화면을 새로고침해 주세요'); } if(!r.ok||!j.ok) throw new Error(j.error||('서버 오류 '+r.status));
-    SY.err=''; SY.okAt=Date.now(); let ch=false; if(!j.same){ ch=syApply(j, pre); if(syMe(j)) ch=true; }
+    SY.err=''; SY.okAt=Date.now(); let ch=false; if(j.ak&&S.adm&&S.adm.ok) S.adm.ak=j.ak;
+    /* 관리자 화면인데 서버가 관리자용 자료를 주지 않았으면(표 만료 등) 화면 자료를 바꾸지 않고 표부터 다시 받는다 */
+    if(!j.same&&S.adm&&S.adm.ok&&j.me&&!j.me.adm){ syAdmRebind(); }
+    else if(!j.same){ ch=syApply(j, pre); if(syMe(j)) ch=true; }
     if(j.denied&&j.denied.length&&S.adm&&S.adm.ok&&(!SY.denyAt||Date.now()-SY.denyAt>15000)){ SY.denyAt=Date.now(); setTimeout(()=>toast('저장되지 않은 관리자 작업이 있어요 ('+j.denied.join(', ')+') · 관리자에서 로그아웃 후 다시 로그인해 주세요'),200); }
     if(first){ SY.ready=true; try{ localStorage.setItem('kon_sync','1'); }catch(e){} ch=true; codeTry(); kkOfficeTry(); kkFindTry(); if(S._pv){ if(S.partner&&S.view==='archLogin'){ S.view=S._pv; S.pendingReq=null; pushRoute(true); } S._pv=null; } if(S.partner&&!S.custView&&S.view==='home'){ S.view='archList'; pushRoute(true); } }
     const ae=document.activeElement, typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
@@ -3620,7 +3627,7 @@ function render(){ if(S.myReqs&&S.myReqs.length&&S.myReqs.some(id=>{ const l=lea
   const navOn = !PARTNER_VIEWS.includes(S.view) && !['admin','archLogin'].includes(S.view);
   { let H=V() + (navOn? bnav():'') + (S.palOpen? palSheet():'') + (SY.on? syBar() : (DEMO? demoBar():'')+(SY.off&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?`<div class="sybar bad" style="bottom:140px">● 공용 저장소 미연결 · 이 기기에만 저장돼요</div>`:'')); if(SY.on) H=H.replace(/\s*\((시연|예시)( · [^)<]*)?\)/g,''); document.getElementById('app').innerHTML = H; }
   document.getElementById('app').classList.toggle('has-nav', navOn);
-  const alf=document.getElementById('alf'); if(alf) alf.addEventListener('submit', e=>{ e.preventDefault(); const v=document.getElementById('apw').value; if(SY.on){ fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'admin', password:v})}).then(r=>r.json()).then(j=>{ if(j&&j.ok){ S.adm.pw=v; S.adm.ok=true; S.adm.role='마스터'; S.adm.tab='dash'; render(); window.scrollTo(0,0); toast('관리자로 로그인했어요'); syNow(); } else toast((j&&j.error)||'비밀번호가 맞지 않아요'); }).catch(()=>toast('서버에 연결하지 못했어요')); return; } if(DB.pw&&v===DB.pw){ S.adm.ok=true; S.adm.role='마스터'; S.adm.tab='dash'; render(); window.scrollTo(0,0); toast('관리자로 로그인했어요'); } else { toast('비밀번호가 맞지 않아요'); } });
+  const alf=document.getElementById('alf'); if(alf) alf.addEventListener('submit', e=>{ e.preventDefault(); const v=document.getElementById('apw').value; if(SY.on){ fetch('/api/kon',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({a:'admin', password:v})}).then(r=>r.json()).then(j=>{ if(j&&j.ok){ S.adm.pw=v; S.adm.ok=true; S.adm.ak=j.ak||''; S.adm.role='마스터'; S.adm.tab='dash'; render(); window.scrollTo(0,0); toast('관리자로 로그인했어요'); syNow(); } else toast((j&&j.error)||'비밀번호가 맞지 않아요'); }).catch(()=>toast('서버에 연결하지 못했어요')); return; } if(DB.pw&&v===DB.pw){ S.adm.ok=true; S.adm.role='마스터'; S.adm.tab='dash'; render(); window.scrollTo(0,0); toast('관리자로 로그인했어요'); } else { toast('비밀번호가 맞지 않아요'); } });
   const pwf=document.getElementById('pwf'); if(pwf) pwf.addEventListener('submit', e=>{ e.preventDefault(); const a0=document.getElementById('pw0').value, a1=document.getElementById('pw1').value, a2=document.getElementById('pw2').value;
     if(a0!==DB.pw){ toast('현재 비밀번호가 맞지 않아요'); return; } if(a1.length<8){ toast('새 비밀번호는 8자 이상이에요'); return; } if(a1!==a2){ toast('새 비밀번호가 서로 달라요'); return; }
     DB.pw=a1; try{ localStorage.removeItem('kon_admin_pw'); }catch(err){} pwf.reset(); toast('비밀번호를 바꿨어요 (시연 · 새로고침하면 초기화)'); });

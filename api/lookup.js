@@ -8,6 +8,21 @@ module.exports = async function handler(req, res) {
     if (!sigunguCd || !bjdongCd || !bun) {
         return res.status(400).json({ error: '필수 파라미터(sigunguCd, bjdongCd, bun) 누락' });
     }
+    // 숫자 코드만 받는다 (주소에 다른 값을 끼워 넣지 못하게)
+    if (!/^\d{5}$/.test(String(sigunguCd)) || !/^\d{5}$/.test(String(bjdongCd)) || !/^[0-3]$/.test(String(platGbCd)) || !/^\d{1,4}$/.test(String(bun)) || !/^\d{1,4}$/.test(String(ji))) {
+        return res.status(400).json({ error: '주소 코드를 확인해 주세요.' });
+    }
+    // 조회 횟수 제한: 한 곳에서 10분에 40번, 전체 하루 3,000번 (공공데이터 하루 한도를 지키기 위해)
+    try {
+        const ku = process.env.KV_REST_API_URL, kt = process.env.KV_REST_API_TOKEN;
+        if (ku && kt) {
+            const kv = async (cmd) => { const r = await fetch(ku, { method: 'POST', headers: { Authorization: 'Bearer ' + kt, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(1500) }); return (await r.json()).result; };
+            const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim().slice(0, 60), day = new Date().toISOString().slice(0, 10);
+            const a = +(await kv(['INCR', 'kon:lk:' + ip])) || 0; if (a === 1) await kv(['EXPIRE', 'kon:lk:' + ip, '600']);
+            const g = +(await kv(['INCR', 'kon:lkd:' + day])) || 0; if (g === 1) await kv(['EXPIRE', 'kon:lkd:' + day, '90000']);
+            if (a > 40 || g > 3000) return res.status(429).json({ error: '조회가 많아요. 잠시 뒤 다시 시도해 주세요.' });
+        }
+    } catch (e) { /* 제한 확인이 안 되면 조회는 그대로 진행한다 */ }
 
     const serviceKey = process.env.BUILDING_API_KEY;
     if (!serviceKey) {

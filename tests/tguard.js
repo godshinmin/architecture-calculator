@@ -139,6 +139,13 @@ const sent = []; kon._sms = async (list) => { list.forEach(m => sent.push(m)); r
   r = await kk.post({ a: 'kklogin' }); ok(r.j.ok && r.j.pid === 'pA', '카카오로 사무소 로그인');
   // 다른 사이트에서 보낸 요청 거절
   { let status = 0; const req = { method: 'POST', headers: { origin: 'https://evil.example', host: 'kon.test' }, body: { a: 'me' }, query: {} }; const res = { setHeader() {}, getHeader() {}, status: s => { status = s; return res; }, json: () => res }; await kon(req, res, st); ok(status === 403, '다른 사이트 요청 거절'); }
+  // 사무소 코드는 관리자 화면이 잘못 올려 보내도 바뀌지 않는다 (v139: 탭 두 개를 열었을 때 코드가 바뀌던 문제)
+  { const P0 = (await adm.pull()).j.partners.find(p => p.id === 'pA'); await adm.push({ pw: 'adm-pw-test', partners: [{ rec: Object.assign({}, P0, { code: '98765' }), d: {}, ch: ['code'] }] });
+    ok((await adm.pull()).j.partners.find(p => p.id === 'pA').code === '11111', '사무소 코드 고정');
+    await adm.push({ pw: 'adm-pw-test', partners: [{ rec: { id: 'pN', ts: Date.now(), name: '코드없는 새 사무소', on: true, credit: 10, sent: 0, chosen: 0, won: 0 } }, { rec: { id: 'pM', ts: Date.now(), code: '11111', name: '겹치는 코드', on: true, credit: 10, sent: 0, chosen: 0, won: 0 } }] });
+    const PP = (await adm.pull()).j.partners; ok(/^\d{5}$/.test(PP.find(p => p.id === 'pN').code) && PP.find(p => p.id === 'pM').code !== '11111', '새 사무소 코드는 서버가 겹치지 않게 정함'); }
+  // 같은 브라우저의 다른 탭(관리자 표 없음)은 관리자가 아니다
+  { const r2 = await adm.raw('GET', null, { c: '138' }); ok(r2.j.me.adm === false && r2.j.leads.length === 0 && !/11111/.test(JSON.stringify(r2.j.partners)), '관리자 표 없는 탭은 일반 자료만'); ok((await adm.pull()).j.me.adm === true, '관리자 탭은 그대로 관리자'); }
   // 관리자 로그아웃 후에는 전체가 안 보임
   await adm.post({ a: 'logout', what: 'a' }); r = await adm.pull(); ok(r.j.me.adm === false && r.j.leads.length === 0, '관리자 로그아웃');
   console.log('서버 보호 검사 통과:', pass);
